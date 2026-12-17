@@ -1,0 +1,600 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,graphicx}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black,hypertexnames=false]{hyperref}
+
+\hypersetup{
+  pdftitle={Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults},
+  pdfauthor={Dave Goel}
+}
+
+\newcommand{\namedthmname}{}
+\newtheorem*{namedthmx}{\namedthmname}
+\newenvironment{namedthm}[1]{\renewcommand{\namedthmname}{#1}\begin{namedthmx}}{\end{namedthmx}}
+
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setlength{\emergencystretch}{3em}
+\tolerance=800
+
+\title[Seafloor GPS Catches What Land GPS Misses]{Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults}
+\author{Dave Goel}
+\subjclass[2020]{Primary 86A15; Secondary 86A22, 74B05, 90C25}
+\keywords{subduction megathrust, seafloor geodesy, GNSS-A, stress shadow, convex duality, second-order cone programming, Borell--TIS inequality, postseismic deformation}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize First version: December 17, 2026. This version: December 17, 2026.
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+Estimates of how strongly a subduction megathrust is locked near the trench, and of how the mantle relaxes after a great earthquake, usually rest on smoothing regularizers and assumed viscosity laws, so it is unclear what surface geodesy alone can certify. We give regularization-free answers based on convex duality. First, for finite-energy slip bases on a buried open fault (continuous piecewise-bilinear functions that vanish on the fault edge), we prove that the Galerkin stiffness matrix is symmetric positive definite and that, for homogeneous isotropic moduli, the traction-free surface strictly softens it in the Loewner order ($\mathbf{K}_{\mathrm{HS}} \prec \mathbf{K}_{\mathrm{WS}}$). Second, we replace smoothing by the stress-shadow polytope $\{\mathbf{0} \le \mathbf{s} \le V_{\mathrm{pl}}\mathbf{1},\ \mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\}$, prove zero duality gap and dual lower-bound certificates for the resulting second-order cone programs, and prove a dimension-free prediction-space bound for $\Delta\chi^2$ profile regions. Third, we give a test of afterslip against the data that is immune to unknown plate relocking and to a six-parameter reference-frame difference, with the Borell--TIS tail bound $\mathbb{P}(Z \ge \sqrt{D_{\mathrm{eff}}} + t) \le e^{-t^2/2}$, and extend it to viscous strain confined to cones around the coseismic stress, which yields a conditional upper bound on an effective mantle viscosity. On 2011--2020 Tohoku-oki data (209 onshore GNSS stations of GEONET and 6 seafloor GPS-acoustic sites, GNSS-A), onshore data alone stay below a Borell--TIS excess of $5$ for correlated noise lengths of $25$--$100$\,km ($+2.59$ to $+4.51$), while the six seafloor sites raise it to $+16.01$ to $+20.04$, and to $+11.08$ on the most conservative combined cone. Relaxation confined to the continental mantle wedge is rejected at Borell--TIS tail level $p \le 4.2\times 10^{-3}$ when viscous strain is aligned with the coseismic stress, but not at misalignment $\kappa = 0.25$. In synthetic benchmarks and in forecasts anchored to Cascadia and Nankai data, seafloor GNSS-A narrows the bounds on shallow locking and stressing by $55.8$--$85.8\%$. To the extent permitted by Lean 4 (Mathlib), our five theorems are formalized in Lean.\footnotemark
+\end{abstract}
+\footnotetext{We verify the finite-dimensional bounds in Lean 4. The proofs were checked with lake comparator using nanoda 0.4.32. They cover the analytic continuation step and parts (3)--(4) of Theorem 1, Theorems 2--4, and the Gaussian tail and viscosity bounds for the potency infima in Theorem 5. The matrix conclusions of Theorem 1(1)--(2) use explicit elasticity hypotheses. Lean source: \url{https://github.com/david44hello/paper_megathrust-slip-gauge/tree/v1/lean}}
+
+\section{Introduction}
+
+Great subduction megathrust earthquakes --- including the 2011 \(M_w\,9.0\) Tohoku-oki, 2010 \(M_w\,8.8\) Maule, and 2004 \(M_w\,9.2\) Sumatra-Andaman events --- account for the vast majority of global seismic moment release and tsunami devastation. Assessing the shallow tsunami-genic potential of currently locked subduction zones such as Cascadia and Nankai, and constraining deep mantle rheology from decadal postseismic deformation, hinge on two coupled geophysical inverse problems (Wang \& Tr\'ehu, 2016; Lindsey et al., 2021; Wang et al., 2012):
+
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{Interseismic Shallow-Trench Stress-Shadow Ambiguity:} Onshore Global Navigation Satellite System (GNSS) networks lie \(50\text{--}150\,\mathrm{km}\) landward of the oceanic trench. Standard regularized slip-deficit inversions impose Laplacian smoothing (\(\lambda\|\nabla^2 s\|_2^2\)) or Gaussian priors that obscure the distinction between a \emph{frictionally locked shallow megathrust} storing elastic strain energy and a \emph{frictionless, creeping shallow trench} passively held back in the elastic stress shadow of a locked downdip asperity (Herman et al., 2018; Lindsey et al., 2021; Wang et al., 2026).
+\item
+  \textbf{Postseismic Afterslip vs.~Three-Dimensional Mantle Viscoelasticity:} Decadal postseismic surface displacements combine megathrust afterslip, ongoing plate relocking, onshore--offshore reference-frame offsets, crustal/mantle elastic layering, and distributed 3D viscoelastic relaxation in both the continental mantle wedge and sub-slab oceanic mantle (Ozawa et al., 2011; Sun et al., 2014; Iinuma et al., 2016; Freed et al., 2017; Agata et al., 2019; Watanabe et al., 2021). Traditional separations rely on parametric Maxwell, Burgers, or power-law rheologies paired with regularized afterslip, leaving open what surface geodesy certifies without spatial smoothing or fixed viscosity laws.
+\end{enumerate}
+
+Classical extremal-bound inverse theory (Parker, 1994; Stark \& Parker, 1995) introduced convex optimization for regularization-free functional bounds. Here we unify that convex-analytic philosophy with conforming finite-energy half-space elastostatics, exact affine relocking- and frame-nuisance reduction under finite-sample Gaussian concentration, and 3D constitutive viscoelastic misalignment cones benchmarked directly against coupled finite-grid 3D Maxwell stress redistribution.
+
+\subsection*{Summary of Contributions}
+\addcontentsline{toc}{subsection}{Summary of Contributions}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Theorem 1 \& Conforming Finite-Energy Validation (Section 2):} Working strictly on conforming finite-energy slip bases \(\psi_k \in H^{1/2}_{00}(\Gamma)\) (continuous piecewise-bilinear hats vanishing on \(\partial\Gamma\)) over an open buried fault patch with connected cut domain \(\Omega\setminus\overline{\Gamma}\), we prove unconditional Betti symmetry and positive definiteness (\(\mathbf{K}_\Omega = \mathbf{K}_\Omega^\top \succ 0\)) and, for homogeneous elastic moduli, strict geometry-matched Loewner free-surface softening (\(\mathbf{K}_{\mathrm{HS}} \prec \mathbf{K}_{\mathrm{WS}}\)) via Minimum Potential Energy and real-analytic unique continuation. We report joint whole-space and Mindlin half-space image quadrature refinement checks across \(q = q_{\mathrm{img}} \in \{4, 8, 12\}\) (\(0.012\%\text{--}0.088\%\) drift from \(q=8\) to \(12\)), document explicitly the tangent-plane self-cell approximation on prescribed circular-arc regional slab surrogates (motivated by regional dip ranges in Hayes et al., 2018) plus \(q_{\mathrm{img}} = 10 \to 14\) and \(q_G = 12 \to 16\) refinement checks on all production meshes, document honestly the \(60/1{,}260\) overlapping-hat positive off-diagonal entries of \(Q_1\) conforming bases (keeping M-matrix inverse-positivity conditional on \(Z\)-matrix discretizations), and quantify \(+33.8\%\text{ to }+48.7\%\) free-surface shadow amplification across four planar and curved regional slab configurations.
+\item
+  \textbf{Theorems 2 \& 4 (Sections 3 and 5):} We formulate the convex stress-shadow polytope \(\mathcal{K}_{\mathrm{mech}}^+ = \{\mathbf{s} \in [0, V_{\mathrm{pl}}]^N : \mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\}\) with exact strong SOCP duality and prove the deterministic \(O(1)\) prediction-space perturbation bound for \(\Delta\chi^2 = 4.0\) profile regions, solved exclusively with interior-point Clarabel SOCPs (Goulart \& Chen, 2024; distinguishing profile regions honestly from exact frequentist boundary coverage).
+\item
+  \textbf{Theorem 3 \& Aligned Multi-Variant Tohoku Audit (Section 4):} We establish exact relocking-shift equivalence for fixed-dip cones, extend it via explicit continuous convex-hull multi-dip relocking variables inside convex SOCPs, project out a 6-parameter linearized differential onshore rigid-body/tilt subspace (Diff-6DOF, eliminating the Okhotsk-vs-Eurasia plate-frame difference between primary Japanese datasets), and prove uniform Borell--TIS concentration for any closed convex null set in the projected, whitened space. On exact-endpoint common-window aligned 2011--2020 Tohoku data (\(209\) GEONET + \(6\) GNSS-A, empirical residual variogram \(70.9\text{--}121.3\,\mathrm{km}\)) and an exact three-layer stratified elastic propagator (\(0/20\) true three-layer and \(0/500\) unified \(D_{\mathrm{eff}}=639\) Monte Carlo false positives), onshore data alone remain below excess \(5.0\) across all correlated lengths (\(25, 50, 100\,\mathrm{km}\)), whereas six seafloor beacons lift Borell excess by \(+11.85\text{ to }+15.98\) (to \(+11.08\) on the unified \(840\)-column homogeneous-plus-stratified multi-dip union cone and \(+8.93\) on a finer \(20\times 14\) homogeneous multi-dip mesh, every rejection carrying an independently checked strictly feasible polar dual with zero positive ray violations).
+\item
+  \textbf{Theorem 5, Full-Domain Clarabel Bounds \& 3D Maxwell Benchmark (Section 6):} Using the exact same unified \(840\)-column cone and all \(1{,}890\) 3D mantle voxels in direct interior-point Clarabel solves --- with independently checked strictly feasible polar dual certificates on all Table 4 rejection tests (target margin \(10^{-7}\); verified maximum \texttt{max\_ray\_dot} strictly negative, \(\approx -1.0\times 10^{-7} < 0\)) and outward-rounded numerical Clarabel interior-point optima on all Table 5 full-domain solves --- we evaluate the coseismic-stress-referenced misalignment cone family \(\mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa)\) across four parametric coseismic slip archetypes calibrated to Ozawa et al.~(2011), Iinuma et al.~(2012), Wei et al.~(2012), and Yamazaki et al.~(2018), alongside a finite-grid Parseval--Fourier 3D Maxwell stress-redistribution benchmark (verified at \(4\)- and \(8\)-subcell resolution) and unshifted-cap full-domain lower bounds at \(1 - e^{-4.5} \approx 98.89\%\) conditional Borell--TIS probability.
+\item
+  \textbf{Cross-Margin Conforming Audits (Section 7):} Live audits of pre-2011 Tohoku seafloor velocities, Cascadia (\(N=230\)), and Nankai (\(N=451\), both nominal and variance-rescaled) on conforming stiffness operators with \(q_G = 16\) Gauss--Legendre surface Green's integration quantify prospective seafloor GNSS-A uncertainty reductions of \(70.5\%\text{--}75.7\%\).
+\end{itemize}
+
+\section{Conforming Finite-Energy Betti Symmetry, Strict Loewner Softening, and Stress Shadows}
+
+\subsection{\texorpdfstring{Conforming \(H^{1/2}_{00}(\Gamma)\) Slip Space and Finite-Energy Bilinear Form}{Conforming H\^{}\{1/2\}\_\{00\}(\textbackslash Gamma) Slip Space and Finite-Energy Bilinear Form}}
+
+A piecewise-constant (uniform) slip patch \(\mathbf{1}_{\Gamma_j}\) has a step discontinuity along \(\partial\Gamma_j\) and therefore does \emph{not} lie in the Lions--Magenes trace space \(H^{1/2}_{00}(\Gamma)\) (Lions \& Magenes, 1972): its induced stress diverges as \(O(1/r)\) at \(\partial\Gamma_j\), its continuum elastic strain energy is logarithmically infinite, and naive Gauss quadrature of its area-averaged self-traction grows unboundedly as \(O(\ln q)\) with quadrature order \(q\).
+
+To ensure rigorous continuum finite-energy well-posedness with zero arbitrary cutoff parameter, let \(\Omega \subset \mathbb{R}^3\) be a linear elastic domain --- either whole-space \(\Omega_{\mathrm{WS}} = \mathbb{R}^3\), homogeneous traction-free half-space \(\Omega_{\mathrm{HS}} = \{z \ge 0\}\) with \(\partial\Omega_{\mathrm{free}} = \{z = 0\}\), or a stratified 3D medium with uniformly positive-definite bounded symmetric elasticity tensor \(\mathbf{C}(\mathbf{x}) \succ 0\). Let \(\Gamma \subset \{z \ge z_0 > 0\}\) be a buried piecewise-smooth \emph{open fault patch} (a bounded oriented 2D surface with boundary \(\partial\Gamma\), not a closed enclosing shell) whose cut domain \(\Omega\setminus\overline{\Gamma}\) (and \(\mathbb{R}^3\setminus\overline{\Gamma}\)) is \emph{connected}, equipped with unit thrust vector \(\mathbf{e}(\mathbf{x})\) and hanging-wall unit normal \(\mathbf{n}(\mathbf{x})\) (\(\mathbf{e}\cdot\mathbf{n} = 0\)). On the smooth planar and cylindrical surfaces used below, \(\mathbf{e}\) is a smooth tangent field, so each vector jump \(\psi_k\mathbf{e}\) inherits the trace regularity of \(\psi_k\); on a general piecewise-smooth fault surface we assume explicitly that each vector jump \(\psi_k\mathbf{e}\) (not only the scalar \(\psi_k\)) lies in \(H^{1/2}_{00}(\Gamma)^3\). Choose a linearly independent \emph{conforming finite-energy basis} \(\{\psi_1, \dots, \psi_N\} \subset H^{1/2}_{00}(\Gamma)\) of nonnegative continuous functions (specifically, interior-node continuous piecewise-bilinear tent/hat functions \(\psi_k(\xi, \eta) = \Lambda((\xi-\xi_k)/h_x)\Lambda((\eta-\eta_k)/h_y) \in H^1_0(\Gamma) \subset H^{1/2}_{00}(\Gamma)\) vanishing identically on \(\partial\Gamma\), with basis areas \(A_k := \iint_\Gamma \psi_k(\mathbf{x})\,dA(\mathbf{x}) > 0\)).
+
+Any slip-deficit field \(s(\mathbf{x}) = \sum_{k=1}^N s_k \psi_k(\mathbf{x}) \in H^{1/2}_{00}(\Gamma)\) generates a unique finite-energy equilibrium displacement \(\mathbf{u} = \sum_{k=1}^N s_k \mathbf{u}^{(k)}\) in the homogeneous finite-energy (Beppo Levi) space \(\mathcal{E}(\Omega\setminus\overline{\Gamma}) := \{\mathbf{v} \in H^1_{\mathrm{loc}}(\Omega\setminus\overline{\Gamma}) : \boldsymbol{\varepsilon}(\mathbf{v}) \in L^2(\Omega\setminus\overline{\Gamma}),\; |\mathbf{v}(\mathbf{x})| \to 0 \text{ as } |\mathbf{x}| \to \infty\}\) (note that in a homogeneous elastic space, \(O(1/r^2)\) far-field dipole decay additionally places \(\mathbf{u} \in H^1(\Omega\setminus\overline{\Gamma})\)), with jump \([\mathbf{u}^{(k)}]_\Gamma = -\psi_k \mathbf{e}\) and zero traction on \(\partial\Omega_{\mathrm{free}}\). Define the \emph{conforming Galerkin energy stiffness matrix} \(\mathbf{K}_\Omega \in \mathbb{R}^{N\times N}\) and \emph{basis-averaged shear-stiffness matrix} \(\mathbf{S}_\Omega := \mathbf{A}^{-1}\mathbf{K}_\Omega\) (\(\mathbf{A} := \operatorname{diag}(A_1, \dots, A_N)\)) by
+\[(\mathbf{K}_\Omega)_{ij} \;:=\; \int_{\Omega\setminus\overline{\Gamma}} \boldsymbol{\varepsilon}(\mathbf{u}^{(i)}):\mathbf{C}:\boldsymbol{\varepsilon}(\mathbf{u}^{(j)})\,dV \;=\; \left\langle \psi_i\,\mathbf{e},\; \boldsymbol{\sigma}_\Omega^{(j)}\mathbf{n}\right\rangle_{H^{1/2}_{00}(\Gamma),\,H^{-1/2}(\Gamma)}.\]
+
+\subsection{Theorem 1 (Betti Symmetry, Strict Loewner Free-Surface Softening, Conditional M-Matrix Structure, and Unilateral Unloading)}
+
+The following theorem collects the structural properties of \(\mathbf{K}_\Omega\) and \(\mathbf{S}_\Omega\) used throughout the paper.
+
+\begin{namedthm}{Theorem 1}
+
+Let \(\{\psi_k\}_{k=1}^N \subset H^{1/2}_{00}(\Gamma)\) be any linearly independent conforming finite-energy slip basis on a buried open fault patch \(\Gamma \subset \{z \ge z_0 > 0\}\) whose cut domain \(\Omega\setminus\overline{\Gamma}\) is connected:
+
+\begin{enumerate}
+\tightlist
+\item
+  \emph{(Unconditional Betti Symmetry and Strict Positive Definiteness)} For any uniformly positive-definite bounded symmetric elasticity tensor \(\mathbf{C}(\mathbf{x}) \succ 0\), \(\mathbf{K}_\Omega = \mathbf{K}_\Omega^\top \succ 0\), with exact finite elastic strain energy \(E_\Omega(\mathbf{s}) = \frac{1}{2}\mathbf{s}^\top \mathbf{K}_\Omega \mathbf{s}\) for every \(\mathbf{s} \in \mathbb{R}^N\).
+\item
+  \emph{(Strict Geometry-Matched Loewner Free-Surface Softening)} For \emph{homogeneous constant} isotropic elastic moduli \((\lambda, \mu)\) (\(\mu > 0\), \(3\lambda + 2\mu > 0\)), comparing \(\Omega_{\mathrm{HS}} = \{z \ge 0\}\) against \(\Omega_{\mathrm{WS}} = \mathbb{R}^3\) on the \emph{identical} fault patch \(\Gamma\) (with \(\mathbb{R}^3\setminus\overline{\Gamma}\) connected),
+  \[\mathbf{K}_{\mathrm{HS}} \;\prec\; \mathbf{K}_{\mathrm{WS}} \qquad\text{(i.e., } \mathbf{s}^\top \mathbf{K}_{\mathrm{HS}}\mathbf{s} < \mathbf{s}^\top \mathbf{K}_{\mathrm{WS}}\mathbf{s} \quad\forall\,\mathbf{s} \neq \mathbf{0}\text{)}.\]
+  In particular, every basis mode's self-stiffness strictly softens: \((\mathbf{S}_{\mathrm{HS}})_{ii} < (\mathbf{S}_{\mathrm{WS}})_{ii}\) for all \(i\).
+\item
+  \emph{(Conditional M-Matrix Inverse-Positivity and Stress Shadows)} Whenever a finite-energy or regularized SPD discretization \(\mathbf{S}_\Omega\) is a \(Z\)-matrix (\((\mathbf{S}_\Omega)_{ij} \le 0\) for all \(i \neq j\)), \(\mathbf{S}_\Omega\) is a nonsingular M-matrix, hence inverse-positive (\(\mathbf{S}_\Omega^{-1} \ge 0\) entrywise, strictly positive on every irreducible interaction block). For any partition \(A \cup B\), a frictionless shallow zone \((\mathbf{S}_\Omega \mathbf{s})_A = \mathbf{0}\) driven by \(\mathbf{s}_B \ge \mathbf{0}\) then satisfies \(\mathbf{s}_A^{\mathrm{shadow}} = -\mathbf{S}_{AA}^{-1}\mathbf{S}_{AB}\mathbf{s}_B \ge \mathbf{0}\).
+\item
+  \emph{(Unilateral Overshoot Unloading)} Under the \(Z\)-matrix hypothesis of (3), if \((\mathbf{s}_A^{\mathrm{shadow}})_k > V_{\mathrm{pl}}\) for some \(k \in A\), then imposing the unilateral cap \(\mathbf{s}_A \le V_{\mathrm{pl}}\mathbf{1}_A\) at fixed \(\mathbf{s}_B\) necessarily induces strictly negative stressing rate \((\mathbf{S}_\Omega \mathbf{s})_j < 0\) on \emph{at least one basis node \(j \in A\)}.
+\end{enumerate}
+
+\end{namedthm}
+
+\begin{proof}
+
+(1) Major symmetry of \(\mathbf{C}\) implies \(\mathbf{K}_\Omega = \mathbf{K}_\Omega^\top\). If \(\mathbf{s} \neq \mathbf{0}\) and \(\boldsymbol{\varepsilon}(\mathbf{u}) \equiv \mathbf{0}\) on the \emph{connected} open cut domain \(\Omega\setminus\overline{\Gamma}\), then by Korn's rigidity theorem \(\mathbf{u}\) equals a single affine rigid-body motion throughout \(\Omega\setminus\overline{\Gamma}\) (necessarily \(\mathbf{0}\) by decay at infinity), forcing \([\mathbf{u}]_\Gamma \equiv \mathbf{0}\) across \(\Gamma\) and contradicting linear independence of \(\{\psi_k\}\) (\([\mathbf{u}]_\Gamma = -\sum_k s_k \psi_k \mathbf{e} \not\equiv \mathbf{0}\)). Hence \(\boldsymbol{\varepsilon}(\mathbf{u}) \not\equiv \mathbf{0}\) and \(\mathbf{s}^\top\mathbf{K}_\Omega\mathbf{s} > 0\).
+
+(2) Fix \(\mathbf{s} \neq \mathbf{0}\) and let \(\mathbf{u}_{\mathrm{WS}} \in \mathcal{E}(\mathbb{R}^3\setminus\overline{\Gamma})\) be the unique whole-space equilibrium field for \([\mathbf{u}_{\mathrm{WS}}]_\Gamma = -\sum_k s_k \psi_k \mathbf{e}\). Because \(\partial\Omega_{\mathrm{free}} = \{z = 0\}\) carries no essential displacement constraint, \(\mathbf{u}_{\mathrm{WS}}|_{\Omega_{\mathrm{HS}}} \in \mathcal{E}(\Omega_{\mathrm{HS}}\setminus\overline{\Gamma})\) is kinematically admissible for the half-space energy functional. By the Principle of Minimum Potential Energy,
+\[\begin{aligned}\mathbf{s}^\top \mathbf{K}_{\mathrm{HS}}\mathbf{s} \;&=\; \min_{[\mathbf{v}]_\Gamma = -\sum s_k \psi_k \mathbf{e}} \int_{\Omega_{\mathrm{HS}}\setminus\overline{\Gamma}} \boldsymbol{\varepsilon}(\mathbf{v}):\mathbf{C}:\boldsymbol{\varepsilon}(\mathbf{v})\,dV \\ &\le\; \int_{\Omega_{\mathrm{HS}}\setminus\overline{\Gamma}} \boldsymbol{\varepsilon}(\mathbf{u}_{\mathrm{WS}}):\mathbf{C}:\boldsymbol{\varepsilon}(\mathbf{u}_{\mathrm{WS}})\,dV \;<\; \mathbf{s}^\top\mathbf{K}_{\mathrm{WS}}\mathbf{s},\end{aligned}\]
+where the strict inequality holds because \(\mathbf{u}_{\mathrm{WS}}\) solves the elliptic Navier system with \emph{constant} isotropic coefficients \((\lambda, \mu)\) on the \emph{connected} open domain \(\mathbb{R}^3\setminus\overline{\Gamma}\) and is therefore real-analytic there; if \(\boldsymbol{\varepsilon}(\mathbf{u}_{\mathrm{WS}}) \equiv \mathbf{0}\) on the open half-space \(\{z < 0\}\), then \(\mathbf{u}_{\mathrm{WS}}\) would equal a single rigid-body motion on \(\{z < 0\}\), and by unique continuation of real-analytic functions would equal that same rigid-body motion on all of \(\mathbb{R}^3\setminus\overline{\Gamma}\), forcing \([\mathbf{u}_{\mathrm{WS}}]_\Gamma \equiv \mathbf{0}\) and contradicting \([\mathbf{u}_{\mathrm{WS}}]_\Gamma \neq \mathbf{0}\). Hence \(\int_{\{z<0\}} \boldsymbol{\varepsilon}(\mathbf{u}_{\mathrm{WS}}):\mathbf{C}:\boldsymbol{\varepsilon}(\mathbf{u}_{\mathrm{WS}})\,dV > 0\).
+
+(3) Since \(\mathbf{A}^{-1/2}\mathbf{K}_\Omega\mathbf{A}^{-1/2} \succ 0\) is similar to \(\mathbf{S}_\Omega\), all eigenvalues of \(\mathbf{S}_\Omega\) are strictly positive real; a \(Z\)-matrix with positive real eigenvalues is a nonsingular M-matrix (Berman \& Plemmons, 1994), giving \(\mathbf{S}_\Omega^{-1} \ge 0\) (strictly positive on irreducible blocks), \(\mathbf{S}_{AA}^{-1} \ge 0\), and \(-\mathbf{S}_{AB} \ge 0\).
+
+(4) Writing \(\mathbf{S}_{AA}(\mathbf{s}_A - \mathbf{s}_A^{\mathrm{shadow}}) = (\mathbf{S}_\Omega\mathbf{s})_A\) and left-multiplying by \(\mathbf{S}_{AA}^{-1} \ge 0\) shows that \((\mathbf{S}_\Omega\mathbf{s})_A \ge \mathbf{0}\) implies \(\mathbf{s}_A \ge \mathbf{s}_A^{\mathrm{shadow}}\), contradicting \(\mathbf{s}_A \le V_{\mathrm{pl}}\mathbf{1}_A\); hence \((\mathbf{S}_\Omega\mathbf{s})_j < 0\) for at least one \(j \in A\). (We note explicitly that unloading need not localize to an overshoot node itself: for \(\mathbf{S}_{AA} = \begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix}\), \(V_{\mathrm{pl}}=1\), \(\mathbf{s}_A^{\mathrm{shadow}} = (1.1, 0.6)^\top\) (realized, for example, by \(s_B = 1\), \(\mathbf{S}_{AB} = (-1.6, -0.1)^\top\) and \(S_{BB} = 3\), for which the \(3\times 3\) matrix \(\mathbf{S}_\Omega\) is a symmetric positive definite \(Z\)-matrix with leading principal minors \(2, 3, 3.54\)), and \(\mathbf{s}_A = (1.0, 0.0)^\top\), \((\mathbf{S}_\Omega\mathbf{s})_A = (+0.4, -1.1)^\top\) is negative only on the non-overshoot node.)
+\end{proof}
+
+\subsection{Quadrature Refinement Checks, Tangent-Plane Curved Self-Cells, and Loewner Softening Across Four Configurations}
+
+For continuous piecewise-bilinear hats \(\psi_k \in H^{1/2}_{00}(\Gamma)\), the whole-space elastic energy \((\mathbf{K}_{\mathrm{WS}})_{ij}\) reduces via integration by parts (N\'ed\'elec--Maue surface-curl representation) to a \emph{weakly singular \(O(1/r)\) double integral} over the bounded, cellwise surface Burgers dislocation densities \(\nabla_\Gamma \psi_k \in L^\infty(\Gamma)\). On planar cells, the singular inner integral is evaluated analytically in closed form. For our curved subduction geometries, we construct \emph{prescribed cylindrical circular-arc regional slab surrogates} --- smooth circular arcs in the downdip cross-section determined by prescribed trench depth, total downdip arclength, and shallow/deep dip endpoints extruded uniformly along strike, motivated by the regional dip ranges in Hayes et al.~(2018) rather than loaded directly from gridded USGS Slab2 files. On these curved surrogate surfaces, off-cell pairs use general 3D curved quadrature while \emph{same-cell curved interactions use a tangent-plane self-cell approximation} (substituting the analytical flat-cell block on each cell's local tangent plane, omitting higher-order intra-cell curvature terms). A near-planar branch comparison between the \(14.0^\circ\) analytical-inner planar branch and the \(14.0001^\circ\) general curved-quadrature branch on \(4\times 4\) hats at \(q = 8\) yields a relative Frobenius matrix difference of \(2.36\times 10^{-3}\) (larger than the \(q=8\to 12\) drift of the curved branch itself because adjacent-cell quadrature transitions from analytical flat-cell formulas to general 3D product Gauss integration). The half-space Mindlin (1936) image contribution is \(C^\infty\) smooth for \(z_0 > 0\); its displacements are computed by complex-step differentiation of the Mindlin point-force solution and its image stresses by 4th-order central finite differences (\(h = 10^{-2}\,\mathrm{km}\)) of those complex-step displacements (Betti reciprocity error \(2.988 \times 10^{-17}\), free-surface \(z=0\) traction error \(3.418 \times 10^{-13}\)).
+
+Table 1A reports \emph{joint quadrature refinement checks} of both the whole-space integral and the Mindlin half-space image integral (\(q = q_{\mathrm{img}} \in \{4, 8, 12\}\)) for the implemented discrete stiffness operator on a \emph{\(4\times 4\) (\(N = 16\)) interior bilinear-hat mesh} (\(50\times 40\,\mathrm{km}\) cells; shallow row 0, locked rows 1--2, unlocked row 3), tracking the central interior diagonal stiffness entry \(S_{5,5}\), minimum energy eigenvalue \(\lambda_{\min}(\mathbf{K}_{\mathrm{HS}})\), and mean frictionless shallow shadow \(\bar{\phi}_A\) --- eliminating the \(O(\ln q)\) divergence of piecewise-constant patches. Table 1B compares geometry-matched Whole-Space vs.~Half-Space Loewner softening across four \emph{\(6\times 6\) (\(N = 36\)) interior bilinear-hat} configurations (Planar \(14^\circ\) and three prescribed circular-arc regional slab surrogates motivated by regional dip ranges in Hayes et al., 2018; shallow zone \(A\): top 2 rows, \(i_y \in \{0,1\}\), 12 modes; locked downdip seismogenic zone \(B\): middle 2 rows, \(i_y \in \{2,3\}\), 12 modes at \(\phi_B = 1\), with deep ductile rows \(i_y \in \{4,5\}\) unlocked at \(\phi=0\)) at \(q = 8, q_{\mathrm{img}} = 10\). Direct image-quadrature refinement from \(q_{\mathrm{img}} = 10\) to \(q_{\mathrm{img}} = 14\) on the shallowest Table 1B surrogate (Cascadia, \(6\times 6\), \(z_{\mathrm{tr}} = 4\,\mathrm{km}\)) shifts \(\mathbf{S}_{\mathrm{HS}}\) by \(6.61\times 10^{-4}\) relative Frobenius norm (\(0.066\%\)) and moves \(\lambda_{\min}(\mathbf{K}_{\mathrm{HS}})\) from \(334.40\) to \(334.77\) (\(0.11\%\)). (Section 7 additionally reports direct \(q_{\mathrm{img}} = 10 \to 14\) and \(q_G = 12 \to 16\) refinement checks on the wider \(90\times 35\,\mathrm{km}\) Cascadia and \(75\times 35\,\mathrm{km}\) Nankai Table 6 meshes.)
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\thetable}{1A}
+\caption{Joint Whole-Space \& Mindlin Image Quadrature Refinement Check (\(4\times 4\) Conforming \(H^{1/2}_{00}(\Gamma)\) Hats, \(q = q_{\mathrm{img}} \in \{4, 8, 12\}\), Half-Space; Tangent-Plane Self-Cells on Curved Japan Surrogate)}\label{tab:1A}
+\begin{tabular}{L{2.35in}R{0.95in}R{0.75in}R{0.75in}R{1.05in}}
+\toprule
+Geometry \& Joint Quadrature Order & Center Entry \(S_{5,5}\) {[}\(\mathrm{MPa\,m}^{-1}\){]} & \(\lambda_{\min}(\mathbf{K}_{\mathrm{HS}})\) & Mean Shadow \(\bar{\phi}_A\) & Drift \(q=8\to 12\) (\(4\to 12\)) \\
+\midrule
+Planar \(14^\circ\) HS, \(q = q_{\mathrm{img}} = 4\) & \(0.440634\) & \(+509.37\) & \(0.3768\) & --- \\
+Planar \(14^\circ\) HS, \(q = q_{\mathrm{img}} = 8\) & \(0.439751\) & \(+513.98\) & \(0.3694\) & --- \\
+\textbf{Planar \(14^\circ\) HS, \(q = q_{\mathrm{img}} = 12\)} & \textbf{\(0.439697\)} & \textbf{\(+513.98\)} & \textbf{\(0.3694\)} & \textbf{\(0.0122\%\)} (\(0.213\%\)) \\
+Curved Japan Surrogate (\(7^\circ\text{--}24^\circ\)) HS, \(q = q_{\mathrm{img}} = 4\) & \(0.431490\) & \(+488.38\) & \(0.4079\) & --- \\
+Curved Japan Surrogate (\(7^\circ\text{--}24^\circ\)) HS, \(q = q_{\mathrm{img}} = 8\) & \(0.430791\) & \(+508.34\) & \(0.3782\) & --- \\
+\textbf{Curved Japan Surrogate (\(7^\circ\text{--}24^\circ\)) HS, \(q = q_{\mathrm{img}} = 12\)} & \textbf{\(0.430414\)} & \textbf{\(+508.12\)} & \textbf{\(0.3781\)} & \textbf{\(0.0877\%\)} (\(0.250\%\)) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\thetable}{1B}
+\caption{Geometry-Matched Whole-Space vs.~Half-Space Loewner Softening Across Four Slab Configurations (\(6\times 6\) Conforming \(Q_1\) Bilinear Hats, \(q = 8, q_{\mathrm{img}} = 10\); Tangent-Plane Self-Cells on Prescribed Circular-Arc Surrogates)}\label{tab:1B}
+\begin{tabular}{L{1.4in}R{0.6in}R{0.6in}R{0.9in}R{0.62in}R{0.72in}L{1.0in}}
+\toprule
+Slab Configuration (Matched WS vs.~HS, Trench Depth \(z_{\mathrm{tr}}\)) & \(\lambda_{\min}(\mathbf{K}_{\mathrm{WS}})\) & \(\lambda_{\min}(\mathbf{K}_{\mathrm{HS}})\) & \(\lambda_{\min}(\mathbf{K}_{\mathrm{WS}} - \mathbf{K}_{\mathrm{HS}})\) & Sym. Error (\(\mathbf{K}_{\mathrm{HS}}\)) & Pos. Off-Diag. (\(Q_1\)) & Shadow \(\bar{\phi}_A\): WS \(\to\) HS (Amp.) \\
+\midrule
+Planar \(14^\circ\) (\(z_{\mathrm{tr}} = 6\,\mathrm{km}\)) & \(+539.31\) & \(+372.77\) & \textbf{\(+1.012 > 0\)} & \(6.12\times 10^{-15}\) & \(60/1{,}260\) (\(\le 0.101\)) & \(0.2711 \to 0.3628\) (\textbf{\(+33.8\%\)}) \\
+Curved Japan Surrogate (\(7^\circ\text{--}24^\circ\), \(z_{\mathrm{tr}} = 6\,\mathrm{km}\)) & \(+538.30\) & \(+365.53\) & \textbf{\(+1.245 > 0\)} & \(8.88\times 10^{-15}\) & \(60/1{,}260\) (\(\le 0.101\)) & \(0.2718 \to 0.3727\) (\textbf{\(+37.1\%\)}) \\
+Curved Nankai Surrogate (\(6^\circ\text{--}20^\circ\), \(z_{\mathrm{tr}} = 5\,\mathrm{km}\)) & \(+538.78\) & \(+339.29\) & \textbf{\(+3.104 > 0\)} & \(1.42\times 10^{-14}\) & \(60/1{,}260\) (\(\le 0.097\)) & \(0.2716 \to 0.3954\) (\textbf{\(+45.6\%\)}) \\
+Curved Cascadia Surrogate (\(6^\circ\text{--}22^\circ\), \(z_{\mathrm{tr}} = 4\,\mathrm{km}\)) & \(+538.47\) & \(+334.40\) & \textbf{\(+2.575 > 0\)} & \(1.73\times 10^{-14}\) & \(60/1{,}260\) (\(\le 0.098\)) & \(0.2718 \to 0.4042\) (\textbf{\(+48.7\%\)}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two key structural facts emerge from Table 1B: (i) \emph{strict geometry-matched Loewner softening} \(\mathbf{K}_{\mathrm{WS}} - \mathbf{K}_{\mathrm{HS}} \succ 0\) holds with machine-precision Betti symmetry (\(6.12\times 10^{-15}\text{ to }1.73\times 10^{-14}\)) across all four margin configurations, amplifying passive frictionless shallow locking by \(+33.8\%\) (Planar \(14^\circ\)), \(+37.1\%\) (Japan), \(+45.6\%\) (Nankai), and \(+48.7\%\) (Cascadia; note that both dip profile and trench depth vary across these four configurations); and (ii) on the conforming \(Q_1\) bilinear-hat basis, overlapping adjacent hat corners introduce \(60/1{,}260\) small positive off-diagonal entries (\(\max_{i\neq j} S_{ij}/S_{ii} \in [0.097, 0.101]\), \(\min(\mathbf{S}_{\mathrm{HS}}^{-1}) \in [-0.180, -0.169]\)), analogous to standard \(Q_1\) finite-element stiffness matrices. Thus, while the \(Q_1\) conforming operator is \emph{not} a \(Z\)-matrix globally, its frictionless shallow shadow remains strictly positive at every shallow node across all four configurations (\(\phi_A \in [0.238, 0.534]\)), and the convex stress-shadow polytope in Section 3 explicitly retains both \(\mathbf{s} \ge \mathbf{0}\) and \(\mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\) without relying on \(Z\)-matrix sign conditions.
+
+\section{\texorpdfstring{Regularization-Free Stress-Shadow Polytope \(\mathcal{K}_{\mathrm{mech}}^+\) and Strong SOCP Duality}{Regularization-Free Stress-Shadow Polytope \textbackslash mathcal\{K\}\_\{\textbackslash mathrm\{mech\}\}\^{}+ and Strong SOCP Duality}}
+
+Instead of spatial smoothing penalties (\(\lambda\|\nabla^2 s\|_2^2\)), we stipulate the \emph{mechanical thrust-loading stress-shadow polytope}
+\[\mathcal{K}_{\mathrm{mech}}^+ \;:=\; \Big\{\mathbf{s} \in \mathbb{R}^N :\; \mathbf{0} \le \mathbf{s} \le V_{\mathrm{pl}}\mathbf{1},\quad \mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\Big\}.\]
+Here \(\mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\) is an explicit physical modeling assumption --- nonnegative basis-averaged shear-stress accumulation across the fault interface (extending Lindsey et al., 2021 by eliminating smoothing penalties while permitting arbitrary sharp locking transitions; note that \(\mathcal{K}_{\mathrm{mech}}^+\) excludes localized stress-shadow unloading where a patch creeps at full plate rate next to a locked asperity, which can be relaxed selectively by dropping \((\mathbf{S}_{\mathrm{HS}}\mathbf{s})_i \ge 0\) on candidate unloading nodes). Because both \(\mathbf{s} \ge \mathbf{0}\) and \(\mathbf{S}_{\mathrm{HS}}\mathbf{s} \ge \mathbf{0}\) are explicit linear inequalities, convexity and strong duality require zero M-matrix assumption.
+
+\begin{namedthm}{Theorem 2}[Exact Strong SOCP Duality and Self-Certifying Stressing Witnesses]
+
+Let \(\mathbf{u}_{\mathrm{obs}} \in \mathbb{R}^D\) be surface velocities with covariance \(\Sigma_u \succ 0\) and linear elastic forward operator \(\mathbf{u} = -\mathbf{G}_u\mathbf{s}\) (evaluated on the conforming basis \(\{\psi_k\}\) via \(q_G\times q_G\) Gauss--Legendre quadrature of Mindlin, 1936 half-space point-source dislocations). For any linear functional \(F(\mathbf{s}) = \mathbf{c}^\top \mathbf{s}\) (e.g., shallow locking \(\phi_{\mathrm{sh}}\) or basis-averaged shallow stressing rate \(\dot{\tau}_{\mathrm{sh}} = \mathbf{a}_A^\top\mathbf{S}_{\mathrm{HS}}\mathbf{s}\)) and radius \(\rho > 0\) such that \(\mathcal{F}_\rho := \{\mathbf{s} \in \mathcal{K}_{\mathrm{mech}}^+ : \|\Sigma_u^{-1/2}(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s})\|_2 \le \rho\}\) satisfies Slater's condition:
+
+\begin{enumerate}
+\tightlist
+\item
+  Both \(\min_{\mathbf{s} \in \mathcal{F}_\rho} \mathbf{c}^\top \mathbf{s}\) and \(\max_{\mathbf{s} \in \mathcal{F}_\rho} \mathbf{c}^\top \mathbf{s}\) are globally convex SOCPs with zero duality gap.
+\item
+  Every valid lower bound \(L\) (that is, \(\mathbf{c}^\top \mathbf{s} \ge L\) for all \(\mathbf{s} \in \mathcal{F}_\rho\); here \(V_{\mathrm{pl}} > 0\) and \(N \ge 1\)) admits a dual witness \((\mathbf{w} \in \mathbb{R}^D, \boldsymbol{\alpha}, \boldsymbol{\beta}, \boldsymbol{\gamma} \in \mathbb{R}_+^N)\) satisfying
+  \[\mathbf{G}_u^\top \mathbf{w} + \mathbf{S}_{\mathrm{HS}}^\top \boldsymbol{\gamma} + \boldsymbol{\alpha} - \boldsymbol{\beta} \;=\; \mathbf{c}, \qquad L \;=\; -\mathbf{w}^\top \mathbf{u}_{\mathrm{obs}} - \rho\sqrt{\mathbf{w}^\top \Sigma_u \mathbf{w}} - V_{\mathrm{pl}}\mathbf{1}^\top \boldsymbol{\beta}.\]
+  Within the stated elastic half-space model and covariance \(\Sigma_u\), a positive dual bound \(L > 0\) for \(\mathbf{c} = \mathbf{S}_{\mathrm{HS}}^\top \mathbf{a}_A\) excludes zero average shallow stressing on support \(A\) without smoothing priors.
+\end{enumerate}
+
+\end{namedthm}
+
+\begin{proof}
+
+Compactness of \(\mathcal{K}_{\mathrm{mech}}^+ \subset [0, V_{\mathrm{pl}}]^N\) ensures attainment. Forming the Lagrangian with \(\boldsymbol{\alpha}, \boldsymbol{\beta}, \boldsymbol{\gamma} \ge \mathbf{0}\) and dual SOC \((\mathbf{w}, \tau)\) (\(\|\Sigma_u^{1/2}\mathbf{w}\|_2 \le \tau\)) gives stationarity \(\mathbf{G}_u^\top\mathbf{w} + \mathbf{S}_{\mathrm{HS}}^\top\boldsymbol{\gamma} + \boldsymbol{\alpha} - \boldsymbol{\beta} = \mathbf{c}\) and \(\tau = \sqrt{\mathbf{w}^\top\Sigma_u\mathbf{w}}\). Strong duality holds by refined Slater's condition; weak duality holds unconditionally by Cauchy--Schwarz (\(\mathbf{w}^\top(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s}) \ge -\|\Sigma_u^{1/2}\mathbf{w}\|_2 \|\Sigma_u^{-1/2}(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s})\|_2 \ge -\rho\sqrt{\mathbf{w}^\top\Sigma_u\mathbf{w}}\)): for every \(\mathbf{s} \in \mathcal{F}_\rho\),
+\[\begin{aligned}\mathbf{c}^\top\mathbf{s} \;&=\; \mathbf{w}^\top\mathbf{G}_u\mathbf{s} + \boldsymbol{\gamma}^\top(\mathbf{S}_{\mathrm{HS}}\mathbf{s}) + \boldsymbol{\alpha}^\top\mathbf{s} - \boldsymbol{\beta}^\top\mathbf{s} \\ &\ge\; -\mathbf{w}^\top\mathbf{u}_{\mathrm{obs}} + \mathbf{w}^\top(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s}) - V_{\mathrm{pl}}\mathbf{1}^\top\boldsymbol{\beta} \\ &\ge\; -\mathbf{w}^\top\mathbf{u}_{\mathrm{obs}} - \rho\sqrt{\mathbf{w}^\top\Sigma_u\mathbf{w}} - V_{\mathrm{pl}}\mathbf{1}^\top\boldsymbol{\beta} \;=\; L.\end{aligned}\]
+
+Conversely, let \(L\) be a valid lower bound and let \(L^* := \min_{\mathbf{s} \in \mathcal{F}_\rho} \mathbf{c}^\top\mathbf{s} \ge L\). By strong duality an optimal dual witness attains \(L^*\) exactly. Adding \((L^* - L)/V_{\mathrm{pl}} \ge 0\) to the same component of both \(\boldsymbol{\alpha}\) and \(\boldsymbol{\beta}\) (possible since \(N \ge 1\) and \(V_{\mathrm{pl}} > 0\)) keeps stationarity and nonnegativity and lowers the dual objective by exactly \(L^* - L\), which gives a witness with value \(L\).
+\end{proof}
+
+\section{Relocking-Immune, Differential Frame-Invariant Farkas Separation and Aligned 2011--2020 Tohoku Audit}
+
+\subsection{Theorem 3 (Affine Relocking Reduction, Continuous Multi-Dip Convex-Hull Relocking, and Exact Borell--TIS Concentration)}
+
+Let \(\mathcal{C}_{\mathrm{after}}^{(m)} := \{\mathbf{G}_{\mathrm{after}}^{(m)}\mathbf{x}_m : \mathbf{x}_m \ge \mathbf{0}\} \subset \mathbb{R}^D\) denote the polyhedral thrust-rake afterslip cone for slab/structure member \(m \in \{1, \dots, M\}\) (generated by \(\pm\theta_{\max}\) rake rays around dip-slip so that the positive dip-slip cone \(\{\mathbf{G}_{\mathrm{dip}}^{(m)}\mathbf{y} : \mathbf{y} \ge \mathbf{0}\} \subseteq \mathcal{C}_{\mathrm{after}}^{(m)}\)). Over a \emph{common observation window} \([t_0, t_1]\) of duration \(\Delta t = t_1 - t_0\), ongoing plate convergence can relock arbitrary patches across the multi-dip/multi-structure family via nonnegative backslip \(\mathbf{r}_m \ge \mathbf{0}\) obeying the \emph{continuous convex-hull multi-dip relocking constraint} \(\sum_{m=1}^M \mathbf{r}_m \le V_{\mathrm{pl}}\Delta t\,\mathbf{1}\) (which covers every intermediate dip mixture, not merely a finite endpoint menu).
+
+Furthermore, primary Japanese postseismic geodetic datasets carry distinct tectonic plate reference frames: onshore GEONET time series (Tomita, 2023; Takamatsu et al., 2023) are referenced to the Okhotsk plate (Argus et al., 2011), whereas seafloor Japan Trench GNSS-A series (Watanabe et al., 2021) are referenced to the Eurasian plate (NUVEL-1A, DeMets et al., 1994). Let \(\mathbf{R} \in \mathbb{R}^{D\times 6}\) denote the linearized 6-parameter differential onshore reference-frame and regional-tilt nuisance basis (Diff-6DOF: 3 translations, horizontal rotation, and 2 planar vertical tilts acting on the onshore subnetwork; or global Glob-6DOF acting on all stations), with \(\Sigma_u = \mathbf{L}\mathbf{L}^\top \succ 0\) and orthogonal projector \(\mathbf{P}_{\mathcal{R}^\perp}\) onto \(\tilde{\mathcal{R}}^\perp = \operatorname{col}(\mathbf{L}^{-1}\mathbf{R})^\perp\) of dimension \(D_{\mathrm{eff}} = D - \operatorname{rank}(\mathbf{R})\).
+
+Define the closed convex composite pure-afterslip-plus-relocking null set
+\[\mathcal{A}_{\mathrm{null}} \;:=\; \left\{\sum_{m=1}^M \mathbf{G}_{\mathrm{after}}^{(m)}\mathbf{x}_m - \sum_{m=1}^M \mathbf{G}_{\mathrm{dip}}^{(m)}\mathbf{r}_m + \mathbf{R}\boldsymbol{\theta} \;:\; \mathbf{x}_m \ge \mathbf{0},\;\; \mathbf{r}_m \ge \mathbf{0},\;\; \sum_{m=1}^M \mathbf{r}_m \le V_{\mathrm{pl}}\Delta t\,\mathbf{1},\;\; \boldsymbol{\theta} \in \mathbb{R}^6\right\}.\]
+
+\begin{namedthm}{Theorem 3}
+
+Let \(\mathbf{u}_{\mathrm{obs}} = \mathbf{u}_0 + \boldsymbol{\varepsilon}\) with \(\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \Sigma_u)\) under the specified working covariance \(\Sigma_u\), and define \(Z_{\mathrm{Farkas}} := \min_{\mathbf{u} \in \mathcal{A}_{\mathrm{null}}} \|\mathbf{L}^{-1}(\mathbf{u}_{\mathrm{obs}} - \mathbf{u})\|_2\). Then:
+
+\begin{enumerate}
+\tightlist
+\item
+  \emph{(Single-Geometry Exact Relocking-Shift Equivalence)} For \(M = 1\), because \(\{\mathbf{G}_{\mathrm{dip}}\mathbf{y} : \mathbf{y} \ge \mathbf{0}\} \subseteq \mathcal{C}_{\mathrm{after}}\), shifting \(\tilde{\mathbf{u}} := \mathbf{u}_{\mathrm{obs}} + \mathbf{G}_{\mathrm{dip}}(V_{\mathrm{pl}}\Delta t\,\mathbf{1})\) reduces \(Z_{\mathrm{Farkas}}\) identically to \(\min_{\mathbf{x}' \ge \mathbf{0}} \|\mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}(\tilde{\mathbf{u}} - \mathbf{G}_{\mathrm{after}}\mathbf{x}')\|_2\).
+\item
+  \emph{(Multi-Geometry Continuous Convex-Hull Relocking Dual Witness)} For arbitrary \(M \ge 1\), \(Z_{\mathrm{Farkas}}\) is a globally convex SOCP with strong duality. Defining the closed dual unit ball \(\mathcal{B}_1 := \{\mathbf{w} \in \mathbb{R}^D : \|\mathbf{L}^\top\mathbf{w}\|_2 \le 1,\; \mathbf{R}^\top\mathbf{w} = \mathbf{0}\}\), every \((\mathbf{w}, \boldsymbol{\mu}) \in \mathcal{B}_1 \times \mathbb{R}_+^N\) satisfying \((\mathbf{G}_{\mathrm{after}}^{(m)})^\top\mathbf{w} \le \mathbf{0}\) and \((\mathbf{G}_{\mathrm{dip}}^{(m)})^\top\mathbf{w} + \boldsymbol{\mu} \ge \mathbf{0}\) for all \(m = 1, \dots, M\) yields a certified lower bound
+  \[Z_{\mathrm{Farkas}} \;\ge\; Z_{\mathrm{dual}}(\mathbf{w}, \boldsymbol{\mu}) \;:=\; \mathbf{w}^\top \mathbf{u}_{\mathrm{obs}} - V_{\mathrm{pl}}\Delta t\,\mathbf{1}^\top \boldsymbol{\mu},\]
+  with equality at the primal--dual optimum (and well-defined at \(Z_{\mathrm{Farkas}} = 0\) via \(\mathbf{w} = \mathbf{0}, \boldsymbol{\mu} = \mathbf{0}\)).
+\item
+  \emph{(Exact Finite-Sample Borell--TIS Concentration for Any Closed Convex Null Set in the Projected, Whitened Space)} Under \(H_0: \mathbf{u}_0 \in \mathcal{A}_{\mathrm{null}}\) and \(\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \Sigma_u)\), for every \(t > 0\) and every finite \(D_{\mathrm{eff}} \ge 1\),
+  \[\mathbb{P}_{H_0}\!\Big(Z_{\mathrm{Farkas}} \ge \sqrt{D_{\mathrm{eff}}} + t\Big) \;\le\; \exp\!\left(-\frac{t^2}{2}\right).\]
+\end{enumerate}
+
+\end{namedthm}
+
+\begin{proof}
+
+(1) Rewriting \(-\mathbf{G}_{\mathrm{dip}}\mathbf{r} = \mathbf{G}_{\mathrm{dip}}(V_{\mathrm{pl}}\Delta t\,\mathbf{1} - \mathbf{r}) - \mathbf{G}_{\mathrm{dip}}(V_{\mathrm{pl}}\Delta t\,\mathbf{1})\) absorbs \(V_{\mathrm{pl}}\Delta t\,\mathbf{1} - \mathbf{r} \in [0, V_{\mathrm{pl}}\Delta t]^N\) identically into \(\mathcal{C}_{\mathrm{after}}\). (2) By Fenchel--Rockafellar duality (Rockafellar, 1970) for minimum Euclidean distance to the closed convex set \(\mathcal{K} := \mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\mathcal{A}_{\mathrm{null}}\), \(\min_{\mathbf{v}\in\mathcal{K}} \|\mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\mathbf{u}_{\mathrm{obs}} - \mathbf{v}\|_2 = \max_{\|\mathbf{z}\|_2 \le 1} [\mathbf{z}^\top\mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\mathbf{u}_{\mathrm{obs}} - \sigma_{\mathcal{K}}(\mathbf{z})]\). Substituting \(\mathbf{w} = \mathbf{L}^{-\top}\mathbf{P}_{\mathcal{R}^\perp}\mathbf{z} \in \mathcal{B}_1\) gives the finite support function \(\sigma_{\mathcal{K}}(\mathbf{z}) = \inf_{\boldsymbol{\mu} \ge \mathbf{0}} \{V_{\mathrm{pl}}\Delta t\,\mathbf{1}^\top\boldsymbol{\mu} : (\mathbf{G}_{\mathrm{after}}^{(m)})^\top\mathbf{w} \le \mathbf{0},\; (\mathbf{G}_{\mathrm{dip}}^{(m)})^\top\mathbf{w} + \boldsymbol{\mu} \ge \mathbf{0}\;\forall m\}\). (3) Let \(\mathbf{y}_0 = \mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\mathbf{u}_0 \in \mathcal{K}\) and \(\boldsymbol{\xi} = \mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{P}_{\mathcal{R}^\perp})\) on the \(D_{\mathrm{eff}}\)-dimensional subspace \(\tilde{\mathcal{R}}^\perp\). Because \(\mathbf{y}_0 \in \mathcal{K}\) and metric distance \(g(\mathbf{z}) := \operatorname{dist}(\mathbf{z}, \mathcal{K})\) is \(1\)-Lipschitz, \(Z_{\mathrm{Farkas}} = g(\mathbf{y}_0 + \boldsymbol{\xi})\) satisfies \(g(\mathbf{y}_0 + \boldsymbol{\xi}) \le \|\boldsymbol{\xi}\|_2\) identically, so \(\mathbb{E}[g(\mathbf{y}_0 + \boldsymbol{\xi})] \le \sqrt{\mathbb{E}[\|\boldsymbol{\xi}\|_2^2]} = \sqrt{D_{\mathrm{eff}}}\). Applying Borell's Gaussian concentration inequality (Borell, 1975; Tsirelson et al., 1976) to the \(1\)-Lipschitz function \(\boldsymbol{\xi} \mapsto g(\mathbf{y}_0 + \boldsymbol{\xi})\) gives \(\mathbb{P}_{H_0}(Z_{\mathrm{Farkas}} \ge \sqrt{D_{\mathrm{eff}}} + t) \le e^{-t^2/2}\) for every \(t > 0\).
+\end{proof}
+
+We emphasize that \(Z_{\mathrm{excess}} := Z_{\mathrm{Farkas}} - \sqrt{D_{\mathrm{eff}}}\) is a \emph{Borell--TIS excess} whose finite-sample upper tail is bounded by \(e^{-Z_{\mathrm{excess}}^2/2}\) (e.g., \(Z_{\mathrm{excess}} = 3.0 \implies p \le 1.2\times 10^{-2}\); \(Z_{\mathrm{excess}} = 4.0 \implies p \le 3.4\times 10^{-4}\); \(Z_{\mathrm{excess}} = 5.0 \implies p \le 3.8\times 10^{-6}\)), not a classical 1D normal \(z\)-score.
+
+\subsection{Working Covariance, Empirical Variogram, Exact-Endpoint Tohoku Audit, Stratified Propagator, and Sensitivity Sweeps}
+
+To enforce Theorem 3's common-window requirement strictly without window-median offset, we linearly interpolated \emph{all 209 onshore GEONET daily series} across every data variant (Tomita, 2023) and \emph{all 6 seafloor Japan Trench GNSS-A series} (Watanabe et al., 2021) onto the exact shared decimal-year endpoints \emph{\([t_0, t_1] = [2011.2932, 2020.4521]\)} (days \(38.036\text{--}3{,}383.325\), \(\Delta t = 9.1589\,\mathrm{yr}\) at \(365.25\) days per year; \(D = 645\), \(D_{\mathrm{eff}} = 639\), \(\sqrt{D_{\mathrm{eff}}} = 25.278\)).
+
+\textbf{Explicit Working Covariance Specification (\(\Sigma_u\)):}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Seafloor GNSS-A (6 sites, 18 components):} independent diagonal working standard deviations of \emph{\(5.0\,\mathrm{cm}\) East, \(5.0\,\mathrm{cm}\) North, and \(8.0\,\mathrm{cm}\) Up} (zero off-diagonal cross-covariance among seafloor beacons or between seafloor and onshore networks).
+\item
+  \textbf{Onshore GEONET (209 sites, 627 components):} component-wise diagonal variance floor \(\sigma_{\mathrm{diag},i}^2\) with \(\sigma_{\mathrm{diag},i} = \max(2.0\,\mathrm{cm},\, \sigma_{0,i} + \sigma_{1,i})\) (E, N) and \(\max(4.0\,\mathrm{cm},\, \sigma_{0,i} + \sigma_{1,i})\) (U), augmented for \(L_{\mathrm{corr}} \in \{25, 50, 100\}\,\mathrm{km}\) by an isotropic onshore exponential spatial-correlation block \((2.0\,\mathrm{cm})^2 \exp(-d_{ij}/L_{\mathrm{corr}})\) on E and N and \((4.0\,\mathrm{cm})^2 \exp(-d_{ij}/L_{\mathrm{corr}})\) on U (omitted at \(L_{\mathrm{corr}} = 0\)).
+\end{itemize}
+
+\textbf{Data-Driven Empirical Onshore Residual Variogram (Square-Root Semivariogram \(\sqrt{\gamma}\) in SD Units {[}\(\mathrm{cm}\){]}):} Computing the empirical spatial semivariogram directly from exact-endpoint onshore GEONET postseismic residuals (\texttt{raw\_preproc\ -\ model\_col3}, \(N = 209\)) and reporting nugget and sill as standard deviations (\(\sqrt{\gamma}\), matching the working SD units) yields:
+
+\begin{itemize}
+\tightlist
+\item
+  East component (\texttt{H\_E}): nugget \(0.46\,\mathrm{cm}\), sill \(0.69\,\mathrm{cm}\), fitted exponential correlation length \(\hat{L}_{\mathrm{corr}} = 121.3\,\mathrm{km}\);
+\item
+  North component (\texttt{H\_N}): nugget \(0.35\,\mathrm{cm}\), sill \(0.55\,\mathrm{cm}\), fitted \(\hat{L}_{\mathrm{corr}} = 93.3\,\mathrm{km}\);
+\item
+  Vertical component (\texttt{V\_U}): nugget \(1.67\,\mathrm{cm}\), sill \(1.88\,\mathrm{cm}\), fitted \(\hat{L}_{\mathrm{corr}} = 70.9\,\mathrm{km}\).
+\end{itemize}
+
+Note that \texttt{raw\_preproc\ -\ model\_col3} is a parametric-model residual rather than independent observation noise, which reinforces our choice of conservative onshore working standard deviations (\(2.0\,\mathrm{cm}\) horizontal, \(4.0\,\mathrm{cm}\) vertical --- \(2\text{--}3\times\) the empirical residual sills) together with explicit \(1.5\times\) and \(2.0\times\) uniform covariance-inflation sweeps below.
+
+\textbf{Stratified Propagator \& Negative Controls:} We implemented an exact wavenumber-domain Thomson--Haskell/Kennett three-layer stratified elastic propagator (Thomson, 1950; Haskell, 1953; Kennett \& Kerry, 1979; 30 km crust \(\mu_1 = 30\,\mathrm{GPa}\), 30--70 km lithospheric mantle {[}40 km thick{]} \(\mu_2 = 65\,\mathrm{GPa}\) {[}\(2.17\times\) Moho contrast{]}, \(\mu_3 = 50\,\mathrm{GPa}\) asthenosphere; cf.~Wang et al., 2006), matching Mindlin (1936) in the homogeneous limit to \(5.969\times 10^{-4}\) and shifting the surface Green's matrix by \(11.51\%\) under the Moho contrast. On \emph{20 hostile true three-layer stratified pure-afterslip controls} (random nonnegative mixtures across the tabulated candidate dips \(\{11^\circ, 14^\circ, 17^\circ\}\) + random relocking + \(5\,\mathrm{cm}\) 6-DOF drift + \(50\,\mathrm{km}\) correlated noise, Borell \(5.0\) threshold \(30.28\)), direct Clarabel convex-hull multi-dip solves achieved \emph{0/20 (\(0.0\%\))} false positives (\(\max Z = 23.05\), median \(21.18\)). A fresh \emph{\(500\)-trial exact Lawson--Hanson NNLS (Lawson \& Hanson, 1995) correlated-covariance + Diff-6DOF Monte Carlo calibration directly on the unified \(840\)-column \(D_{\mathrm{eff}} = 639\) design} confirmed \emph{0/500 (\(0.0\%\))} exceedances on both zero-signal (\(\max = 26.37\), median \(24.00\)) and random-afterslip (\(\max = 24.07\), median \(21.58\)) nulls under the specified working covariance.
+
+To guarantee mathematically valid dual lower bounds without numerical slack, every rejection dual certificate in Tables 2A, 2B, and 4 enforces an independently verified \emph{strict polar feasibility margin} (target margin \(10^{-7}\); verified maximum \texttt{max\_ray\_dot} strictly negative, \(\approx -1.0\times 10^{-7} < 0\), \emph{zero} positive ray dot-products across all cones), yielding strict certified lower bounds \(Z_{\mathrm{dual}}^{\mathrm{strict}} \le Z_{\mathrm{primal}}\) with duality gap \(\approx 2.1\times 10^{-5}\).
+
+Table 2A reports the exact-endpoint aligned Tohoku Borell--TIS excesses on the \emph{piecewise-constant finite-rectangle homogeneous Okada (1985) multi-dip cone} (\(420\) columns across \(\{11^\circ, 14^\circ, 17^\circ\}\); note that surface displacement cones require no fault-interface self-energy evaluation, so piecewise-constant Okada patches remain well-posed here) across all five cleaning variants --- raw \texttt{pre-process}, \texttt{model\ col\ 2} (excluding Boso SSEs), \texttt{model\ col\ 3} (excluding Boso SSEs and aftershocks \(>1\,\mathrm{yr}\)), \texttt{model\ col\ 4} (excluding Boso SSEs, aftershocks, and the 2019 L-ASE), and \texttt{raw\_minus\_after\_LASE} (\texttt{raw\ -\ (col2\ -\ col4)}). Table 2B reports: (a) the \emph{wavenumber-domain homogeneous and three-layer stratified propagator cones} plus their \emph{unified \(840\)-column Hom+3-Layer union cone} (the slight difference between Table 2A's \(+16.62\) and Table 2B's homogeneous \(+14.34\) reflects finite-rectangle Okada vs.~point-source wavenumber propagator discretization), (b) the \emph{finer \(20\times 14\) homogeneous Okada multi-dip mesh} (\(280\) patches, \(1{,}680\) columns), and (c) \emph{uniform covariance-amplitude scaling sweeps} (scaling the entire covariance matrix \(\Sigma_u\), including the seafloor GNSS-A block, uniformly by \(1.5^2\) or \(2.0^2\)) on the homogeneous Okada cone alongside the exact linear scaling on the unified \(840\)-column union cone.
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\thetable}{2A}
+\caption{Exact-Endpoint Aligned (2011.29--2020.45) Tohoku Borell--TIS Excesses (Clarabel, Piecewise-Constant Homogeneous Okada Multi-Dip Cone, Strict Polar \texttt{max\_ray\_dot} \(\approx -1.0\times 10^{-7} < 0\))}\label{tab:2A}
+\begin{tabular}{L{1.95in}R{0.45in}R{0.8in}R{0.75in}R{0.75in}R{0.85in}}
+\toprule
+Tohoku Data Variant (\(209\) GEONET + \(6\) GNSS-A) & \(L_{\mathrm{corr}}\) & Onshore Only (6-DOF) & Joint (Glob6) & Joint (Diff6) & Seafloor Lift (Diff6) \\
+\midrule
+\texttt{model\_col3} (no Boso/aftershocks) & \(0\,\mathrm{km}\) & \(+26.77\) & \(+50.96\) & \(+45.77\) & \(+19.00\) \\
+Raw \texttt{pre-process} & \(25\,\mathrm{km}\) & \(+3.92\) & \(+23.30\) & \(+19.83\) & \(+15.91\) \\
+\texttt{model\_col3} (no Boso/aftershocks) & \(25\,\mathrm{km}\) & \(+4.26\) & \(+23.58\) & \(+20.04\) & \(+15.78\) \\
+Raw \texttt{pre-process} & \(50\,\mathrm{km}\) & \(+2.68\) & \(+18.86\) & \(+16.33\) & \(+13.65\) \\
+\texttt{model\_col2} (no Boso SSE) & \(50\,\mathrm{km}\) & \(+2.59\) & \(+18.85\) & \(+16.30\) & \(+13.71\) \\
+\textbf{\texttt{model\_col3} (no Boso/aftershocks)} & \textbf{\(50\,\mathrm{km}\)} & \textbf{\(+3.13\)} & \textbf{\(+19.21\)} & \textbf{\(+16.62\)} & \textbf{\(+13.49\)} \\
+\texttt{model\_col4} (no Boso/aftershocks/2019 L-ASE) & \(50\,\mathrm{km}\) & \(+3.08\) & \(+19.12\) & \(+16.55\) & \(+13.47\) \\
+\texttt{raw\_minus\_after\_LASE} (\texttt{raw\ -\ (col2\ -\ col4)}) & \(50\,\mathrm{km}\) & \(+3.13\) & \(+19.10\) & \(+16.55\) & \(+13.42\) \\
+Raw \texttt{pre-process} & \(100\,\mathrm{km}\) & \(+4.00\) & \(+18.11\) & \(+16.06\) & \(+12.06\) \\
+\texttt{model\_col3} (no Boso/aftershocks) & \(100\,\mathrm{km}\) & \(+4.51\) & \(+18.50\) & \(+16.41\) & \(+11.90\) \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\raggedright Note: All \(15\) correlated (variant, \(L_{\mathrm{corr}}\)) cells across \(L_{\mathrm{corr}} \in \{25, 50, 100\}\,\mathrm{km}\) are archived in full in the companion verification package; the remaining \(6\) \(L_{\mathrm{corr}} = 25, 100\,\mathrm{km}\) variants lie within \(+3.85\text{ to }+4.51\) onshore and \(+16.01\text{ to }+19.95\) joint Diff6, matching the rows shown above.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering\scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\thetable}{2B}
+\caption{Wavenumber Stratified Union Cone, Finer Homogeneous Mesh, and Uniform Covariance-Scale Sensitivity (\texttt{model\_col3}, Diff6, Clarabel, Strict Polar \texttt{max\_ray\_dot} \(\approx -1.0\times 10^{-7} < 0\))}\label{tab:2B}
+\begin{tabular}{L{1.75in}R{0.9in}R{0.9in}R{0.62in}R{0.82in}R{1.05in}}
+\toprule
+Structural / Covariance Test (\(L_{\mathrm{corr}} = 50\,\mathrm{km}\) unless noted) & Primal \(Z\) & Strict Dual \(Z_{\mathrm{dual}}^{\mathrm{strict}}\) & Gap & Max Ray Dot & Borell Excess \\
+\midrule
+Wavenumber Homogeneous Multi-Dip (\(420\) cols, Diff6) & \(39.6234\) & \(39.6234\) & \(2.07\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \textbf{\(+14.34\)} \\
+Wavenumber Exact 3-Layer Stratified (\(420\) cols, Diff6) & \(38.3774\) & \(38.3773\) & \(2.01\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \textbf{\(+13.10\)} \\
+\textbf{UNIFIED 840-col Hom+3-Layer Union (Diff6)} & \textbf{\(36.3547\)} & \textbf{\(36.3547\)} & \textbf{\(2.09\times 10^{-5}\)} & \textbf{\(\approx -1.0\times 10^{-7}\)} & \textbf{\(+11.08\)} \\
+UNIFIED 840-col Hom+3-Layer Union (Glob6) & \(38.7747\) & \(38.7747\) & \(2.26\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \textbf{\(+13.50\)} \\
+Finer \(20\times 14\) Homogeneous Okada Mesh (\(1{,}680\) cols, Diff6) & \(34.2131\) & \(34.2130\) & \(9.15\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \textbf{\(+8.93\)} \\
+Hom. Okada Uniform \(\Sigma_u^{1/2}\times 1.5\) (\(25 / 50 / 100\,\mathrm{km}\)) & \(30.21 / 27.93 / 27.79\) & \(30.21 / 27.93 / 27.79\) & \(2.1\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \(+4.94 / +2.65 / +2.51\) \\
+Hom. Okada Uniform \(\Sigma_u^{1/2}\times 2.0\) (\(25 / 50 / 100\,\mathrm{km}\)) & \(22.66 / 20.95 / 20.84\) & \(22.66 / 20.95 / 20.84\) & \(2.1\times 10^{-5}\) & \(\approx -1.0\times 10^{-7}\) & \(-2.62 / -4.33 / -4.44\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key Finding:} Across \emph{all \(15\) correlated (variant, \(L_{\mathrm{corr}}\)) cells (\(L_{\mathrm{corr}} \in \{25, 50, 100\}\,\mathrm{km}\))}, onshore GEONET alone remains strictly below the strict Borell--TIS discovery threshold of \(+5.0\) (\(+2.59\text{ to }+4.51\); these onshore excesses come from primal fits, and their illustrative Borell--TIS tail values, rounded outward, are \(e^{-Z_{\mathrm{excess}}^2/2} \le 3.5\times 10^{-2}\text{ to }3.9\times 10^{-5}\), unlike the strict dual rejection certificates below; and non-monotonicity between \(50\) and \(100\,\mathrm{km}\) reflects tighter differential variance between closely spaced stations at large \(L_{\mathrm{corr}}\)). Adding just six seafloor GNSS-A beacons raises Borell excess by \(+11.85\text{ to }+15.98\) to \(+16.01\text{ to }+20.04\) (Diff6), staying at \emph{\(+11.08\)} (\(p \le e^{-61.3} < 10^{-26}\)) under the conservative unified \(840\)-column homogeneous-plus-stratified multi-dip union cone and \emph{\(+8.93\)} on the refined \(20\times 14\) homogeneous multi-dip mesh. Under uniform \(1.5\times\) standard-deviation inflation across all onshore and seafloor components (onshore \(3\,\mathrm{cm}\) H / \(6\,\mathrm{cm}\) V, seafloor \(7.5\,\mathrm{cm}\) H / \(12\,\mathrm{cm}\) V), excess remains positive (\(+2.51\text{ to }+4.94\)) on the homogeneous Okada cone, while on the widest unified \(840\)-column union cone \(Z_{\mathrm{Farkas}}\) scales linearly to \(36.355/1.5 = 24.24\) (Borell excess \(-1.04\), non-rejecting); at \(2.0\times\) uniform inflation, all configurations fall below \(\sqrt{D_{\mathrm{eff}}}\).
+
+\section{\texorpdfstring{Profiled \(\Delta\chi^2 = 4.0\) Prediction Bounds and Conforming Seafloor Collapse}{Profiled \textbackslash Delta\textbackslash chi\^{}2 = 4.0 Prediction Bounds and Conforming Seafloor Collapse}}
+
+\subsection{\texorpdfstring{Theorem 4 (Deterministic \(O(1)\) Prediction-Space Perturbation Bound)}{Theorem 4 (Deterministic O(1) Prediction-Space Perturbation Bound)}}
+
+Let \(\chi^2(\mathbf{s}) := \|\Sigma_u^{-1/2}(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s})\|_2^2\) and \(\chi^2_{\min} := \min_{\mathbf{s}\in\mathcal{K}_{\mathrm{mech}}^+}\chi^2(\mathbf{s})\) attained at \(\mathbf{s}^*\). For any threshold \(\Delta\chi^2_\alpha > 0\):
+
+\begin{namedthm}{Theorem 4}
+
+The \(\Delta\chi^2_\alpha\) profile region \(\mathcal{F}_{\mathrm{prof}} := \{\mathbf{s} \in \mathcal{K}_{\mathrm{mech}}^+ : \chi^2(\mathbf{s}) \le \chi^2_{\min} + \Delta\chi^2_\alpha\}\) is a compact convex SOCP set of exact radius \(\rho_{\mathrm{prof}} = \sqrt{\chi^2_{\min} + \Delta\chi^2_\alpha}\), and every \(\mathbf{s} \in \mathcal{F}_{\mathrm{prof}}\) satisfies the \(D\)-independent prediction-space bound
+\[\big\|\Sigma_u^{-1/2}\mathbf{G}_u(\mathbf{s} - \mathbf{s}^*)\big\|_2 \;\le\; \sqrt{\Delta\chi^2_\alpha}.\]
+
+\end{namedthm}
+
+\begin{proof}
+
+First-order optimality of \(\mathbf{s}^*\) over convex \(\mathcal{K}_{\mathrm{mech}}^+\) implies \((\mathbf{s} - \mathbf{s}^*)^\top \mathbf{G}_u^\top \Sigma_u^{-1}(\mathbf{u}_{\mathrm{obs}} + \mathbf{G}_u\mathbf{s}^*) \ge 0\), so expanding \(\chi^2(\mathbf{s})\) around \(\mathbf{s}^*\) gives \(\chi^2(\mathbf{s}) \ge \chi^2_{\min} + \|\Sigma_u^{-1/2}\mathbf{G}_u(\mathbf{s} - \mathbf{s}^*)\|_2^2\), yielding the bound immediately even on noisy data.
+\end{proof}
+
+We emphasize that Theorem 4 is an \emph{exact deterministic prediction-space bound}, NOT an exact \(95\%\) frequentist coverage guarantee on inequality-constrained boundaries: under active positivity constraints (\(\mathbf{s} \ge \mathbf{0}\)), the null profile likelihood ratio can follow a \(\bar{\chi}^2\) mixture whose tail probability at \(\Delta\chi^2 = 4.0\) can slightly exceed \(4.55\%\) (for example, \(5.66\%\) in a 2D boundary orthant test). Accordingly, we report \(\Delta\chi^2 = 4.0\) regions strictly as deterministic \emph{profile-likelihood regions} (and additionally report variance-rescaled \(\Delta\chi^2 = 4\hat{\sigma}^2\) regions for substantially overdispersed margins such as Nankai, where \(\chi^2_{\min}/N = 2.26\)).
+
+\subsection{\texorpdfstring{Synthetic Network Experiment on the Conforming \(H^{1/2}_{00}(\Gamma)\) Basis (Clarabel SOCPs)}{Synthetic Network Experiment on the Conforming H\^{}\{1/2\}\_\{00\}(\textbackslash Gamma) Basis (Clarabel SOCPs)}}
+
+To benchmark offshore array leverage cleanly without cutting-plane approximation, we solved direct interior-point Clarabel SOCPs (\texttt{status=Solved}, feasibility \(< 10^{-8}\)) on our conforming \(H^{1/2}_{00}(\Gamma)\) \(8\times 5\) hat-function Tohoku margin (\(q = 8, q_{\mathrm{img}} = 10\) stiffness; \(q_G = 16\) Gauss--Legendre Mindlin surface Green's integration; in the reference replay, refining \(q_G\) from \(12\) to \(16\) shifts \(\mathbf{G}_u\) by \(7.16\times 10^{-5}\) relative Frobenius norm with maximum Table 3 endpoint shifts of \(1.65\times 10^{-7}\) in \(\phi_{\mathrm{sh}}\) and \(5.25\times 10^{-9}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\), subject to interior-point solver tolerance) with a \emph{45-station synthetic onshore network} (\(\sigma_H = 1\,\mathrm{mm\,yr}^{-1}\), \(\sigma_V = 2\,\mathrm{mm\,yr}^{-1}\)) and noise-free benchmark velocities (\(\chi^2_{\min} \approx 0\)) for \emph{Case A} (frictionless trench: true \(\phi_{\mathrm{sh}} = 0.383\), \(\dot{\tau}_{\mathrm{sh}} = 0.00000\,\mathrm{MPa\,yr}^{-1}\)) and \emph{Case B} (locked trench: true \(\phi_{\mathrm{sh}} = 0.900\), \(\dot{\tau}_{\mathrm{sh}} = 0.01215\,\mathrm{MPa\,yr}^{-1}\)).
+
+\begin{table}[htbp]
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\thetable}{3}
+\caption{Direct Clarabel \(\Delta\chi^2 = 4.0\) Profile Regions on Conforming \(H^{1/2}_{00}(\Gamma)\) Hats (\(q=8, q_{\mathrm{img}}=10, q_G=16\); 45-Station Synthetic Onshore Benchmark; Table Intervals Rounded to Nearest Displayed Digit, Prose Lower Bounds Rounded Outward)}\label{tab:3}
+\begin{tabular}{L{2.0in}L{0.95in}R{0.85in}L{1.05in}R{0.85in}}
+\toprule
+Benchmark \& Network Configuration & Profile \(\phi_{\mathrm{sh}}\) & Width \(w_\phi\) (Change) & Profile \(\dot{\tau}_{\mathrm{sh}}\) {[}\(\mathrm{MPa\,yr}^{-1}\){]} & Width \(w_\tau\) (Change) \\
+\midrule
+\textbf{Case A (Frictionless Trench, \(\dot{\tau}=0\)):} Onshore Only (\(0\) GNSS-A) & \([0.3218,\, 1.0000]\) & \(0.6782\) (ref) & \([0.00000,\, 0.01890]\) & \(0.01890\) (ref) \\
+Case A: \(11\) Real GNSS-A Locations (\(2\,\mathrm{mm\,yr}^{-1}\)) & \([0.3537,\, 0.5017]\) & \(0.1479\) (\textbf{\(-78.2\%\)}) & \([0.00000,\, 0.00400]\) & \(0.00400\) (\textbf{\(-78.8\%\)}) \\
+Case A: \(11\) Real \(+ 6\) Near-Trench (\(2\,\mathrm{mm\,yr}^{-1}\)) & \([0.3570,\, 0.4532]\) & \(0.0962\) (\textbf{\(-85.8\%\)}) & \([0.00000,\, 0.00295]\) & \(0.00295\) (\textbf{\(-84.4\%\)}) \\
+\textbf{Case B (Locked Trench, \(\dot{\tau}=0.01215\)):} Onshore Only (\(0\) GNSS-A) & \([0.4667,\, 1.0000]\) & \(0.5333\) (ref) & \([0.00000,\, 0.01644]\) & \(0.01644\) (ref) \\
+Case B: \(11\) Real GNSS-A Locations (\(2\,\mathrm{mm\,yr}^{-1}\)) & \([0.7684,\, 0.9812]\) & \(0.2128\) (\textbf{\(-60.1\%\)}) & \textbf{\([+0.00804,\, 0.01530]\)} & \(0.00726\) (\textbf{\(-55.8\%\)}) \\
+Case B: \(11\) Real \(+ 6\) Near-Trench (\(2\,\mathrm{mm\,yr}^{-1}\)) & \([0.8257,\, 0.9656]\) & \(0.1398\) (\textbf{\(-73.8\%\)}) & \textbf{\([+0.00943,\, 0.01487]\)} & \(0.00543\) (\textbf{\(-66.9\%\)}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With onshore GNSS alone, Case B cannot rule out zero shallow stressing (\(\dot{\tau}_{\mathrm{sh}}^{\min} = 0.00000\)). Adding \(11\text{--}17\) modern (\(2\,\mathrm{mm\,yr}^{-1}\)) seafloor beacons reduces shallow profile widths by \(78.2\%\text{--}85.8\%\) in Case A and \(55.8\%\text{--}73.8\%\) in Case B, yielding outward-rounded lower bounds \(\dot{\tau}_{\mathrm{sh}} \ge +0.00803\text{ to }+0.00943\,\mathrm{MPa\,yr}^{-1}\) (\(66\%\text{--}78\%\) of true stressing) without any spatial regularizer.
+
+\section{3D Viscoelastic Misalignment Cones, Finite-Grid 3D Maxwell Benchmark, and Full-Domain Clarabel Bounds}
+
+\subsection{Theorem 5 (Coseismic-Stress-Referenced Misalignment Cones and Conditional Effective Viscosity Proxy Bounds)}
+
+Let \(\Omega_{\mathrm{mantle}} = \Omega_{\mathrm{oa}} \cup \Omega_{\mathrm{mw}} \cup \Omega_{\mathrm{sub}}\) be discretized into \(V = 1{,}890\) mantle voxels of uniform volume \(V_v = 17{,}119\,\mathrm{km}^3\) each (\(\mu = 40\,\mathrm{GPa}\)), with exact fault-aligned \emph{voxel-center coordinate ranges} (strike \(x\), updip \(y\), depth \(z\)):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Oceanic Asthenosphere (OA, \(n = 1{,}000\)):} \(x \in [-200, +200]\,\mathrm{km}\), \(y \in [-60, +180]\,\mathrm{km}\), \(z \in [65, 195]\,\mathrm{km}\);
+\item
+  \textbf{Continental Mantle Wedge above slab (MW, \(n = 90\)):} \(x \in [-200, +200]\,\mathrm{km}\), \(y \in [-340, -233.3]\,\mathrm{km}\), \(z \in [50, 78.9]\,\mathrm{km}\) (clipped above the dipping slab interface);
+\item
+  \textbf{Deep Sub-Slab Western Mantle below slab (SUBW, \(n = 800\)):} \(x \in [-200, +200]\,\mathrm{km}\), \(y \in [-340, -100]\,\mathrm{km}\), \(z \in [50, 180]\,\mathrm{km}\).
+\end{itemize}
+
+Given coseismic deviatoric stress \(\boldsymbol{\sigma}_{0,v}' \in \mathbb{S}_0^3\) on the \emph{active-stress set} \(\mathcal{V}_+ := \{v \in \Omega_m : \|\boldsymbol{\sigma}_{0,v}'\|_F \ge 10^{-12}\}\) (enforcing an explicit zero-stress voxel guard \(\boldsymbol{\varepsilon}_v^v = \mathbf{0}\) whenever \(\|\boldsymbol{\sigma}_{0,v}'\|_F < 10^{-12}\) prior to orthonormal basis construction so \(0/0\) never arises), construct an orthonormal Frobenius basis \(\{\mathbf{B}_{v,1}, \dots, \mathbf{B}_{v,5}\}\) of \(\mathbb{S}_0^3\) with \(\mathbf{B}_{v,1} = \boldsymbol{\sigma}_{0,v}'/\|\boldsymbol{\sigma}_{0,v}'\|_F\) and decompose cumulative viscous eigenstrain \(\boldsymbol{\varepsilon}_v^v = \alpha_{v,1}\mathbf{B}_{v,1} + \sum_{k=2}^5 \alpha_{v,k}\mathbf{B}_{v,k}\). In the equivalent seismic-moment representation \(\mathbf{M}_v = 2\mu V_v \boldsymbol{\varepsilon}_v^v\), the coaxial viscous seismic moment of voxel \(v\) is \(M_v^\parallel := 2\mu V_v \alpha_{v,1} \ge 0\) (which we express in units of \(M_{\mathrm{scale}} = 10^{20}\,\mathrm{N\cdot m}\) inside the SOCP solver). We define the \emph{coseismic-stress-referenced constitutive misalignment cone family} parameterized by \(\kappa = \tan\psi \ge 0\):
+\[\mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa) \;:=\; \overline{\left\{\mathbf{G}_{\mathrm{vol}}\boldsymbol{\varepsilon}^v \;:\; \alpha_{v,1} \ge 0,\quad \sqrt{\sum_{k=2}^5 \alpha_{v,k}^2} \;\le\; \kappa\,\alpha_{v,1} \;\;\forall\,v \in \mathcal{V}_+,\quad \boldsymbol{\varepsilon}_v^v = \mathbf{0} \;\;\forall\,v \notin \mathcal{V}_+\right\}}.\]
+\textbf{Explicit Constitutive Scope:} Instantaneous Second-Law dissipation requires \(\boldsymbol{\sigma}'(\mathbf{x}, t) : \dot{\boldsymbol{\varepsilon}}^v(\mathbf{x}, t) \ge 0\) against the \emph{instantaneous} deviatoric stress \(\boldsymbol{\sigma}'(\mathbf{x}, t)\). Because 3D elastic stress redistribution rotates \(\boldsymbol{\sigma}'(\mathbf{x}, t)\) away from \(\boldsymbol{\sigma}_0'(\mathbf{x})\) once \(\Delta t \gtrsim \tau_M\), a finite-angle cone \(\mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa)\) is a \emph{constitutive alignment assumption} (\(\kappa = 0\): coaxial small-relaxation limit \(\Delta t \ll \tau_M\); \(\kappa > 0\): bounded cumulative stress-axis rotation or creep anisotropy up to angle \(\psi = \arctan\kappa\)), NOT an unconditional consequence of instantaneous dissipation at arbitrary \(\Delta t/\tau_M\). We therefore benchmark the \(\kappa\) produced by coupled 3D Maxwell relaxation directly in Section 6.3.
+
+\begin{namedthm}{Theorem 5}[Unshifted Full-Domain Joint SOCP and Conditional Proxy Viscosity Ceiling]\leavevmode
+\begin{enumerate}
+\tightlist
+\item
+  \emph{(Subdomain Test)} Replacing \(\mathcal{A}_{\mathrm{null}}\) by \(\mathcal{A}_{\mathrm{null}} + \mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa; \Omega_{\mathrm{mw}})\) in Theorem 3 yields a convex SOCP with Borell--TIS concentration testing whether afterslip, multi-dip relocking, and \(\kappa\)-aligned relaxation strictly inside the 90-voxel mantle wedge suffice to fit \(\mathbf{u}_{\mathrm{obs}}\). (Remark: Although the Minkowski sum of two unbounded closed convex sets \(\mathcal{K} = \mathcal{A}_{\mathrm{null}} + \mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa; \Omega_{\mathrm{mw}})\) is not automatically closed in general, \(\operatorname{dist}(\cdot, \mathcal{K}) = \operatorname{dist}(\cdot, \overline{\mathcal{K}})\) is identically \(1\)-Lipschitz so Borell--TIS concentration requires no attainment and holds verbatim; attainment matters only for interpreting a dual witness as the exact distance, and primal--dual agreement is verified numerically on every Clarabel solve.)
+\item
+  \emph{(Conditional Effective Viscosity Proxy Ceiling)} On the active-stress set \(\mathcal{V}_+ := \{v \in \Omega_m : \|\boldsymbol{\sigma}_{0,v}'\|_F \ge 10^{-12}\}\) (with \(\boldsymbol{\varepsilon}_v^v = \mathbf{0}\) for \(v \notin \mathcal{V}_+\)), define the coseismic-stress-referenced effective viscosity proxy \(\eta_{\mathrm{eff}}(\mathbf{x}_v) := \frac{\|\boldsymbol{\sigma}_{0,v}'\|_F\,\Delta t}{2\|\boldsymbol{\varepsilon}_v^v\|_F}\), with \(\eta_{\mathrm{eff}}(\mathbf{x}_v) := +\infty\) when \(\boldsymbol{\varepsilon}_v^v = \mathbf{0}\) (matching exact Maxwell viscosity in the small-relaxation limit \(\Delta t \ll \tau_M\) and conservatively upper-bounding 0D exponential decay, while subject to 3D stress-transfer amplification when \(\Delta t \gtrsim \tau_M\)). For each slab/structure member \(m\) and patch \(p\), let \((\mathbf{x}_m^{\mathrm{patch}})_p := x_{m,p}^{(+)} + x_{m,p}^{(-)}\) denote the sum of its two nonnegative \(\pm\theta_{\max}\) rake-ray afterslip coefficients. Under the \emph{unshifted joint physical model} with separate bounded patch afterslip \(\mathbf{0} \le \sum_m \mathbf{x}_m^{\mathrm{patch}} \le s_{\max}\mathbf{1}\), separate bounded multi-dip relocking \(\sum_m \mathbf{r}_m \le V_{\mathrm{pl}}\Delta t\,\mathbf{1}\), eigenstrains \(\boldsymbol{\varepsilon}^v\) obeying the pointwise misalignment constraints that define \(\mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa; \Omega_m)\) (so that their image \(\mathbf{G}_{\mathrm{vol}}\boldsymbol{\varepsilon}^v \in \mathcal{C}_{\mathrm{visco}}^{\mathrm{CD}}(\kappa; \Omega_m)\) enters \(\mathbf{u}_{\mathrm{model}}\)), and whitened misfit constraint \(\|\mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}(\mathbf{u}_{\mathrm{obs}} - \mathbf{u}_{\mathrm{model}})\|_2 \le Z_{\mathrm{tol}} := \sqrt{D_{\mathrm{eff}}} + t\), minimizing the volume-integrated viscous potency \(I_{\min}(\Omega_m) := \min \sum_{v \in \mathcal{V}_+} V_v \|\boldsymbol{\varepsilon}_v^v\|_F\) is a globally convex SOCP (even at \(\kappa = 0\), due to the quadratic data-misfit cone). Conditional on the true field lying inside the stipulated cap and misalignment cone, with Borell--TIS probability \(\ge 1 - e^{-t^2/2}\) (e.g., \(1 - e^{-4.5} \approx 98.89\%\) at \(t = 3.0\)), whenever \(I_{\min}(\Omega_m) > 0\),
+  \[\inf_{v \in \mathcal{V}_+} \eta_{\mathrm{eff}}(\mathbf{x}_v) \;\le\; \eta_{\mathrm{eff}}^{\max}(\Omega_m) \;:=\; \frac{\Delta t \sum_{v \in \mathcal{V}_+} V_v \|\boldsymbol{\sigma}_{0,v}'\|_F}{2\,I_{\min}(\Omega_m)}.\]
+  (At \(\kappa > 0\), because \(\alpha_{v,1} \le \|\boldsymbol{\varepsilon}_v^v\|_F\) pointwise, replacing \(I_{\min}(\Omega_m)\) by the coaxial viscous potency \(I_{\min}^{\parallel}(\Omega_m) := \min \sum_{v \in \mathcal{V}_+} V_v \alpha_{v,1} = \frac{1}{2\mu}\min \sum_{v \in \mathcal{V}_+} M_v^\parallel \le I_{\min}(\Omega_m)\) yields the strictly valid conservative upper bound \(\eta_{\mathrm{eff}}^{\max}(\Omega_m) = \frac{\mu\,\Delta t \sum_{v \in \mathcal{V}_+} V_v \|\boldsymbol{\sigma}_{0,v}'\|_F}{\min \sum_{v \in \mathcal{V}_+} M_v^\parallel}\), matching \(I_{\min}(\Omega_m)\) identically at \(\kappa = 0\).)
+\end{enumerate}
+
+\end{namedthm}
+
+\begin{proof}
+
+On the feasibility event, \(I_{\min}(\Omega_m) > 0\) forces \(\boldsymbol{\varepsilon}_v^v \neq \mathbf{0}\) for at least one \(v \in \mathcal{V}_+\), so \(\eta_{\min} := \inf_{v\in\mathcal{V}_+} \eta_{\mathrm{eff}}(\mathbf{x}_v) \in (0, +\infty)\). With \(1/(+\infty) := 0\), pointwise \(\|\boldsymbol{\varepsilon}_v^v\|_F = \frac{\Delta t}{2\eta_{\mathrm{eff}}(\mathbf{x}_v)}\|\boldsymbol{\sigma}_{0,v}'\|_F \le \frac{\Delta t}{2\eta_{\min}}\|\boldsymbol{\sigma}_{0,v}'\|_F\) for every \(v \in \mathcal{V}_+\). Summing \(V_v \|\boldsymbol{\varepsilon}_v^v\|_F\) over \(\mathcal{V}_+\) gives \(I_{\min}^\parallel(\Omega_m) \le I_{\min}(\Omega_m) \le \frac{\Delta t}{2\eta_{\min}}\sum_{v\in\mathcal{V}_+} V_v \|\boldsymbol{\sigma}_{0,v}'\|_F\) on the event that the true field is feasible (whose probability under the specified noise model is \(\ge 1 - e^{-t^2/2}\) by Borell--TIS). Rearranging yields \(\eta_{\min} \le \eta_{\mathrm{eff}}^{\max}(\Omega_m)\).
+\end{proof}
+
+\subsection{Direct Rust Clarabel Certification Across All 1,890 Voxels and the Unified 840-Column Cone}
+
+Every solve in Tables 4 and 5 was executed directly with interior-point Clarabel 0.11.1 on the \emph{exact unified 840-column homogeneous-plus-stratified multi-dip afterslip cone with continuous convex-hull relocking} (matching Table 2B's baseline \(Z = 36.3547\), Borell excess \(+11.08\), bit-for-bit) and \emph{all \(1{,}890\) voxels} (zero FISTA approximation and zero voxel subsampling). Because we evaluate parametric Gaussian/Gaussian-mixture coseismic slip distributions matching the peak slip, centroid depth, and total seismic potency of four landmark 2011 Tohoku inversions --- \emph{M1} (shallow trench-breaching archetype calibrated to Iinuma et al., 2012), \emph{M2} (mid-slab archetype calibrated to Ozawa et al., 2011), \emph{M3} (bimodal archetype calibrated to Wei et al., 2012), and \emph{M4} (compact high-slip archetype calibrated to Yamazaki et al., 2018) --- we label them explicitly as \emph{calibrated coseismic slip archetypes}.
+
+All 16 \texttt{MW\_only} solves and the unified baseline achieved \texttt{status=Solved} with \emph{independently checked strictly feasible polar dual certificates} (target margin \(10^{-7}\); verified maximum \texttt{max\_ray\_dot} strictly negative, \(\approx -1.0\times 10^{-7} < 0\), \emph{zero} positive ray violations, primal--dual gap \(1.9\times 10^{-5}\text{ to }2.4\times 10^{-5}\)), so every positive Borell excess in Table 4 is a mathematically strict dual lower bound (\(Z_{\mathrm{dual}}^{\mathrm{strict}} \le Z_{\mathrm{primal}}\)), and all Borell tail probabilities below are computed from the strict dual excess and rounded upward. For the non-rejecting large-domain upper-bound solves (\texttt{West\_only}, \texttt{OA\_only}, \texttt{Full\_3D}), Clarabel achieved \texttt{status=Solved} with primal--dual gaps \(4.6\times 10^{-10}\text{ to }6.9\times 10^{-6}\) and raw dual cone residuals \(1.2\times 10^{-10}\text{ to }4.2\times 10^{-7}\) (plus \(6.3\times 10^{-6}\) on the 9,450-variable \texttt{M1\ Full\_3D} \(\kappa=0.25\) upper-bound check, which is harmless because only primal feasibility is needed to establish non-rejection).
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\thetable}{4}
+\caption{Direct Interior-Point Clarabel Borell--TIS Excesses Over All 1,890 Voxels \& Unified 840-Col Cone (Diff-6DOF, Baseline Afterslip-Only \(= +11.08\), Strict Polar \texttt{max\_ray\_dot} \(\approx -1.0\times 10^{-7} < 0\) on Baseline and All \texttt{MW\_only} Solves)}\label{tab:4}
+\begin{tabular}{L{2.3in}R{0.3in}R{1.15in}R{0.8in}R{0.65in}R{0.65in}}
+\toprule
+Coseismic Slip Archetype & \(\kappa\) & \texttt{MW\_only} Excess (Strict Dual Gap) & \texttt{West\_only} (MW+SUBW) & \texttt{OA\_only} Excess & \texttt{Full\_3D} Excess \\
+\midrule
+\textbf{M1 (Iinuma-2012 Shallow Archetype)} & \(0.00\) & \textbf{\(+4.01\)} (\(2.1\times 10^{-5}\)) & \(-9.96\) & \(-5.83\) & \(-14.84\) \\
+ & \(0.25\) & \(+1.55\) (\(1.9\times 10^{-5}\)) & \(-15.37\) & \(-6.98\) & \(-19.39\) \\
+ & \(0.50\) & \(-0.57\) (\(2.1\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(1.00\) & \(-3.47\) (\(2.3\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+\textbf{M2 (Ozawa-2011 Mid-Slab Archetype)} & \(0.00\) & \textbf{\(+3.31\)} (\(2.1\times 10^{-5}\)) & \(-11.99\) & \(-1.16\) & \(-15.59\) \\
+ & \(0.25\) & \(+0.86\) (\(1.9\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(0.50\) & \(-1.22\) (\(2.1\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(1.00\) & \(-4.01\) (\(2.4\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+\textbf{M3 (Wei-2012 Bimodal Archetype)} & \(0.00\) & \textbf{\(+3.36\)} (\(2.1\times 10^{-5}\)) & \(-12.12\) & \(-5.90\) & \(-15.34\) \\
+ & \(0.25\) & \(+1.00\) (\(1.9\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(0.50\) & \(-1.02\) (\(2.1\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(1.00\) & \(-3.85\) (\(2.4\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+\textbf{M4 (Yamazaki-2018 Compact Archetype)} & \(0.00\) & \textbf{\(+4.08\)} (\(2.1\times 10^{-5}\)) & \(-10.83\) & \(-5.20\) & \(-14.78\) \\
+ & \(0.25\) & \(+1.55\) (\(1.9\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(0.50\) & \(-0.60\) (\(2.1\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+ & \(1.00\) & \(-3.62\) (\(2.4\times 10^{-5}\)) & \((<\kappa=0)\) & \((<\kappa=0)\) & \((<\kappa=0)\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the conservative unified \(840\)-column multi-dip stratified cone across the tested grid points \(\kappa \in \{0.00, 0.25, 0.50, 1.00\}\): relaxation restricted to the 90-voxel continental mantle wedge above the slab (\texttt{MW\_only}) is \emph{rejected at \(\kappa = 0.00\)} across all four archetypes with Borell--TIS excesses of \emph{\(+3.31\text{ to }+4.08\)} (upward-rounded strict-dual Borell upper-tail bounds \(p \le 4.2\times 10^{-3}\text{ to }2.5\times 10^{-4}\); note that by continuity of the strictly negative polar products, rejection persists in a neighborhood of small positive \(\kappa > 0\), so \(\kappa = 0.00\) is not claimed to be the sharp rejection boundary). At the tested grid point \(\kappa = 0.25\), \texttt{MW\_only} is \emph{not rejected}, yielding only modest positive excesses (\(+0.86\text{ to }+1.55\), Borell upper-tail bounds \(p \le 0.31\text{--}0.70\)), and by \(\kappa = 0.50\) the residual drops below the Borell reference threshold \(\sqrt{D_{\mathrm{eff}}}\) (\(-0.57\text{ to }-1.22\), i.e., non-rejecting under the Borell--TIS test rather than exact zero-misfit fit feasibility). Activating mantle voxels outside the 90-voxel wedge (\texttt{West\_only}, \texttt{OA\_only}, or \texttt{Full\_3D}) brings the residual well below \(\sqrt{D_{\mathrm{eff}}}\) even at \(\kappa = 0.00\) (\(-1.16\text{ to }-15.59\); note that \texttt{West\_only\ =\ MW\ +\ SUBW} already achieves \(-9.96\text{ to }-12.12\), showing that the \(\kappa = 0.00\) rejection separates the 90-voxel continental mantle wedge above the slab from deeper/sub-slab mantle outside it, not exclusively seaward of the trench).
+
+\subsection{Finite-Grid Parseval--Fourier 3D Maxwell Stress-Redistribution Benchmark}
+
+To quantify numerically how much misalignment \(\kappa\) coupled 3D elastic stress redistribution produces inside the 90-voxel continental mantle wedge over multiple Maxwell times, we constructed a \emph{finite-grid numerical benchmark} using a padded Parseval--Fourier finite-brick 3D Eshelby/Mindlin elastic interaction operator on the 90 MW bricks (Betti symmetry \(2.04\times 10^{-17}\) whole-space, \(2.05\times 10^{-12}\) half-space; half-space softening \(\lambda(\mathbf{K}_{\mathrm{WS}}) \in [0.0503, 0.9651] \to \lambda(\mathbf{K}_{\mathrm{HS}}) \in [0.0496, 0.9645]\)) and integrated the coupled 3D Maxwell ODE \(\dot{\boldsymbol{\varepsilon}}^v = \frac{1}{2\eta}\boldsymbol{\sigma}'(t)\) across \(\Delta t / \tau_M \in \{1, 3, 5\}\), checking subcell discretization sensitivity between \(4\)-subcell (\(M_s = 4\)) and \(8\)-subcell (\(M_s = 8\)) resolution (\(\lambda_{\min}(\mathbf{K}_{\mathrm{HS}})\) shifts by \(3.0\%\) from \(0.0496\) to \(0.0511\), while the largest median \(\kappa\) drift is \(0.99\%\)):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\(\Delta t / \tau_M = 1\):} \(M_s = 4\) median \(\kappa = 0.1271\), 90th percentile \(0.1668\), max \(0.1859\), moment-weighted \(0.1333\) (\(M_s = 8\): median \(0.1284\), max \(0.1858\); \emph{\(100\%\) of voxels strictly inside \(\kappa = 0.25\)});
+\item
+  \textbf{\(\Delta t / \tau_M = 3\):} \(M_s = 4\) median \(\kappa = 0.2965\), 90th percentile \(0.4150\), max \(0.4534\), moment-weighted \(0.3271\) (\(M_s = 8\): median \(0.2987\), max \(0.4537\); \emph{\(100\%\) of voxels strictly inside \(\kappa = 0.50\)});
+\item
+  \textbf{\(\Delta t / \tau_M = 5\):} \(M_s = 4\) median \(\kappa = 0.4077\), 90th percentile \(0.5750\), max \(0.6061\), moment-weighted \(0.4495\) (\(M_s = 8\): median \(0.4097\), max \(0.6068\)).
+\end{itemize}
+
+This establishes a sharp, honest constitutive scope across the tested grid: \texttt{MW\_only} is decisively rejected on the conservative unified \(840\)-column cone at \(\kappa = 0.00\) (\(+3.31\text{ to }+4.08\), \(p \le 4.2\times 10^{-3}\text{ to }2.5\times 10^{-4}\)). By \(\Delta t/\tau_M = 1\), coupled 3D Maxwell stress rotation inside the wedge reaches median \(\kappa = 0.127\) and max \(\kappa = 0.186 < 0.25\), while at the tested \(\kappa = 0.25\) grid point Table 4 is no longer rejecting (\(+0.86\text{ to }+1.55\), \(p \le 0.31\text{--}0.70\)), and by \(\Delta t/\tau_M = 3\) (median \(\kappa = 0.297\), max \(\kappa = 0.453\)) the \(\kappa = 0.50\) residual drops below the Borell reference threshold \(\sqrt{D_{\mathrm{eff}}}\) (\(-0.57\text{ to }-1.22\)). Thus static-stress single-epoch misalignment cones certify mantle-wedge insufficiency at small misalignment (\(\kappa = 0.00\) on our grid), whereas separating mantle-wedge from sub-slab relaxation under multi-Maxwell-time (\(\Delta t/\tau_M \ge 1\text{--}3\)) 3D stress rotation requires coupled space-time multi-epoch trajectories (Open Question 8.2).
+
+\subsection{\texorpdfstring{Full-Domain Unshifted-Cap Clarabel Bounds (1,890 Voxels + 840 Columns, \(1 - e^{-4.5} \approx 98.89\%\) Conditional Probability)}{Full-Domain Unshifted-Cap Clarabel Bounds (1,890 Voxels + 840 Columns, 1 - e\^{}\{-4.5\} \textbackslash approx 98.89\textbackslash\% Conditional Probability)}}
+
+Solving Theorem 5(2) with direct interior-point Clarabel on the \emph{full \(1{,}890\)-voxel domain \(\Omega_m = \Omega_{\mathrm{OA}} \cup \Omega_{\mathrm{MW}} \cup \Omega_{\mathrm{SUBW}}\)} and \emph{full \(840\)-column union cone} using \emph{unshifted physical patch afterslip caps} (\(0 \le \sum_m \mathbf{x}_m^{\mathrm{patch}} \le s_{\max}\mathbf{1}\), \(s_{\max} \in \{5, 10, 20\}\,\mathrm{m}\)), separate bounded relocking, and \(Z_{\mathrm{tol}} = \sqrt{D_{\mathrm{eff}}} + 3.0 = 28.28\) (\(1 - e^{-4.5} \approx 98.89\%\) conditional Borell--TIS probability) yields a striking full-domain result (Table 5). We report all Table 5 quantities explicitly as \emph{numerical interior-point Clarabel SOCP optima} (where Clarabel's own primal and dual objective values agree to \(\le 9.5\times 10^{-7}\) with primal/dual solver residuals \(\le 5.7\times 10^{-9}\), distinct from Table 4's independently verified strict polar dual witnesses), and \emph{round every printed lower bound downward and every printed upper bound upward} so no inequality rounds inward. (Notice also that the best full-domain residuals Best \(Z\) \(\approx 7.35\text{--}10.82\) lie well below \(\sqrt{D_{\mathrm{eff}}} = 25.28\), reflecting our conservatively inflated \(2\text{--}3\times\) working covariance --- which widens the \(Z_{\mathrm{tol}}\) feasible set and therefore makes all resulting lower bounds and viscosity ceilings conservative.)
+
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{Raw 6-Site Seafloor Cancellation:} When all \(1{,}890\) opposing OA and West voxels are free simultaneously without subsampling, opposing seafloor responses can cancel the raw 6-site seafloor horizontal viscoelastic norm alone to \(0.0\,\mathrm{cm}\) (under both Diff-6DOF and Glob-6DOF).
+\item
+  \textbf{Full-Network, Frame-Invariant, and Viscosity-Proxy Optima:} Across all 12 full-domain solves (M1 and M2, \(\kappa \in \{0.00, 0.25\}\)), the minimum total coaxial viscous seismic moment \(\min \sum_{v \in \mathcal{V}_+} M_v^\parallel\) remains strictly positive (\(\ge 12.54\text{ to }25.33 \times 10^{20}\,\mathrm{N\cdot m}\), equivalent at \(\mu = 40\,\mathrm{GPa}\) to volume-integrated coaxial viscous potency \(I_{\min}^\parallel(\Omega_m) = \sum_{v\in\mathcal{V}_+} V_v \alpha_{v,1} \ge 15.67\text{ to }31.67\,\mathrm{km}^3\); mean coseismic deviatoric stress over the \(1{,}890\) voxels is \(1.09\,\mathrm{MPa}\) for M1 and \(1.64\,\mathrm{MPa}\) for M2), yielding outward-rounded \emph{conditional effective viscosity proxy ceilings} \(\inf_{v \in \mathcal{V}_+} \eta_{\mathrm{eff}}(\mathbf{x}_v) \le 1.62\times 10^{20}\text{ to }4.87\times 10^{20}\,\mathrm{Pa\,s}\). On the M1, \(\kappa = 0.00\) diagnostic, Clarabel additionally yields strictly positive outward-rounded \emph{215-station full-network horizontal viscoelastic displacement norms} \(\min\|\mathbf{u}_{\mathrm{visco}}(\mathrm{all}\,215, \mathrm{E{+}N})\|_2 \ge 21.0\text{--}34.9\,\mathrm{cm}\) (Diff-6DOF) and \(\ge 23.9\text{--}41.4\,\mathrm{cm}\) (Glob-6DOF), and \emph{frame-invariant whitened viscoelastic norms} \(\min\|\mathbf{P}_{\mathcal{R}^\perp}\mathbf{L}^{-1}\mathbf{u}_{\mathrm{visco}}\|_2 \ge 10.42\text{--}13.43\) (Diff-6DOF) and \(\ge 13.94\text{--}18.55\) (Glob-6DOF).
+\end{enumerate}
+
+\begin{table}[p]
+\centering
+\rotatebox{90}{\begin{minipage}{\textheight}
+\centering\scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\thetable}{5}
+\caption{Full-Domain (1,890 Voxels, 840 Cols, Unshifted Physical Caps, \(Z_{\mathrm{tol}} = 28.28\) {[}\(1 - e^{-4.5} \approx 98.89\%\) Conditional Borell--TIS{]}) Numerical Interior-Point Clarabel SOCP Optima (Solver Primal/Dual Gap \(\le 9.5\times 10^{-7}\); Lower Bounds Rounded Down, Upper Bounds Rounded Up)}\label{tab:5}
+\begin{tabular}{L{1.2in}R{0.6in}R{0.9in}R{2.3in}R{1.25in}R{1.25in}R{1.0in}}
+\toprule
+Archetype \& \(\kappa\) & Cap \(s_{\max}\) & Best \(Z\) & Min Moment \(\sum M_v^\parallel\) {[}\(10^{20}\,\mathrm{N\cdot m}\){]} (Potency \(I_{\min}^\parallel\) {[}\(\mathrm{km}^3\){]}) & \(\inf_{\mathcal{V}_+}\eta_{\mathrm{eff}}^{\max}\) {[}\(\mathrm{Pa\,s}\){]} & 215-Site E+N Norm (Diff6 / Glob6) & Whitened Norm (Diff6 / Glob6) \\
+\midrule
+\textbf{M1 (Iinuma), \(\kappa=0.00\)} & \(5\,\mathrm{m}\) & \(10.82\) & \(\ge 25.33\) (\(\ge 31.67\)) & \textbf{\(\le 1.62\times 10^{20}\)} & \textbf{\(\ge 34.9\,\mathrm{cm}\) / \(\ge 41.4\,\mathrm{cm}\)} & \textbf{\(\ge 13.43\) / \(\ge 18.55\)} \\
+ & \(10\,\mathrm{m}\) & \(10.67\) & \(\ge 20.85\) (\(\ge 26.07\)) & \textbf{\(\le 1.97\times 10^{20}\)} & \textbf{\(\ge 25.0\,\mathrm{cm}\) / \(\ge 29.3\,\mathrm{cm}\)} & \textbf{\(\ge 11.10\) / \(\ge 15.12\)} \\
+ & \(20\,\mathrm{m}\) & \(10.55\) & \(\ge 18.99\) (\(\ge 23.74\)) & \textbf{\(\le 2.16\times 10^{20}\)} & \textbf{\(\ge 21.0\,\mathrm{cm}\) / \(\ge 23.9\,\mathrm{cm}\)} & \textbf{\(\ge 10.42\) / \(\ge 13.94\)} \\
+\textbf{M1 (Iinuma), \(\kappa=0.25\)} & \(5 / 10 / 20\,\mathrm{m}\) & \(8.92 / 8.66 / 8.31\) & \(\ge 17.77 / 14.68 / 13.32\) (\(\ge 22.21 / 18.36 / 16.65\)) & \(\le 2.31 / 2.79 / 3.08 \times 10^{20}\) & --- & --- \\
+\textbf{M2 (Ozawa), \(\kappa=0.00\)} & \(5 / 10 / 20\,\mathrm{m}\) & \(10.66 / 10.45 / 10.26\) & \(\ge 23.15 / 19.26 / 17.49\) (\(\ge 28.94 / 24.08 / 21.87\)) & \(\le 2.64 / 3.18 / 3.50 \times 10^{20}\) & --- & --- \\
+\textbf{M2 (Ozawa), \(\kappa=0.25\)} & \(5 / 10 / 20\,\mathrm{m}\) & \(8.00 / 7.68 / 7.35\) & \(\ge 16.73 / 13.86 / 12.54\) (\(\ge 20.92 / 17.32 / 15.67\)) & \(\le 3.65 / 4.41 / 4.87 \times 10^{20}\) & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\raggedright Note: --- entries indicate that the auxiliary 215-station and whitened-norm diagnostics were computed exclusively for M1, \(\kappa = 0.00\) across both Diff-6DOF and Glob-6DOF, while all 12 full-domain solves export numerical Clarabel primal/dual optima for coaxial viscous seismic moment \(\sum M_v^\parallel\) and conditional effective viscosity proxy ceilings \(\eta_{\mathrm{eff}}^{\max}\).\end{minipage}
+\end{minipage}}
+\end{table}
+
+\section{\texorpdfstring{Cross-Margin Live Subduction Audits on the Conforming \(H^{1/2}_{00}(\Gamma)\) Basis}{Cross-Margin Live Subduction Audits on the Conforming H\^{}\{1/2\}\_\{00\}(\textbackslash Gamma) Basis}}
+
+Applying Theorem 2 and Theorem 4 with direct interior-point Clarabel SOCPs, our conforming \(H^{1/2}_{00}(\Gamma)\) stiffness matrices on the \emph{prescribed circular-arc regional slab surrogates} (\(q = 8, q_{\mathrm{img}} = 10\); tangent-plane self-cells, motivated by regional dip ranges in Hayes et al., 2018), and \emph{\(q_G = 16\) Gauss--Legendre Mindlin surface Green's integration} across three live subduction geodetic datasets yields Table 6. Direct quadrature refinement checks on the wide Table 6 meshes quantify the residual numerical discretization sensitivity (reported as reference-run values; independent cross-environment interior-point replays can vary at the \(\sim 10^{-5}\) level in \(\phi_{\mathrm{sh}}\) and \(\sim 10^{-6}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\) without altering any printed width reduction):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Cascadia Surrogate (\(7\times 4\) hats, \(90\times 35\,\mathrm{km}\) cells):} In the reference run, refining \(q_G = 12 \to 16\) shifts \(\mathbf{G}_u\) by \(6.54\times 10^{-4}\) (onshore) and \(3.96\times 10^{-2}\) (12 near-trench seafloor sites) relative Frobenius norm, with maximum profile-endpoint shifts of \(2.14\times 10^{-4}\) in \(\phi_{\mathrm{sh}}\) and \(2.04\times 10^{-6}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\); refining \(q_{\mathrm{img}} = 10 \to 14\) shifts \(\mathbf{S}_{\mathrm{HS}}\) by \(5.97\times 10^{-3}\) relative Frobenius norm with reference-run maximum profile-endpoint shifts of \(1.41\times 10^{-4}\) in \(\phi_{\mathrm{sh}}\) and \(8.12\times 10^{-5}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\).
+\item
+  \textbf{Nankai Surrogate (\(7\times 4\) hats, \(75\times 35\,\mathrm{km}\) cells):} In the reference run, refining \(q_G = 12 \to 16\) shifts \(\mathbf{G}_u\) by \(1.05\times 10^{-4}\) (onshore) and \(5.65\times 10^{-3}\) (seafloor), with reference-run maximum \emph{nominal \(\Delta\chi^2 = 4\)} profile-endpoint shifts of \(6.59\times 10^{-5}\) in \(\phi_{\mathrm{sh}}\) and \(1.13\times 10^{-6}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\) (cross-environment replay tolerance \(\sim 2\times 10^{-5}\) in \(\phi_{\mathrm{sh}}\) and \(\sim 2\times 10^{-7}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\)); refining \(q_{\mathrm{img}} = 10 \to 14\) shifts \(\mathbf{S}_{\mathrm{HS}}\) by \(8.63\times 10^{-4}\) with reference-run maximum \emph{nominal \(\Delta\chi^2 = 4\)} profile-endpoint shifts of \(1.91\times 10^{-4}\) in \(\phi_{\mathrm{sh}}\) and \(2.49\times 10^{-5}\,\mathrm{MPa\,yr}^{-1}\) in \(\dot{\tau}_{\mathrm{sh}}\).
+\end{itemize}
+
+The resulting live cross-margin audits (real geodetic observations inverted on the prescribed regional slab surrogates) are:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Pre-2011 Tohoku Seafloor GNSS-A (Live Historical Seafloor Data, Watanabe et al., 2021 DataS2, 5 sites / 15 velocity components):} \(\chi^2_{\min} = 24.133 / 15\), yielding nominal \(\Delta\chi^2 = 4.0\) profile corridor \(\phi_{\mathrm{sh}} \in [0.2090, 0.6934]\) and \(\dot{\tau}_{\mathrm{sh}} \in [0.00000, 0.01408]\,\mathrm{MPa\,yr}^{-1}\).
+\item
+  \textbf{Cascadia Subduction Zone (Live Onshore Vertical GNSS, \(N = 230\), Li \& Chen, 2024; Curved Circular-Arc Surrogate \(6^\circ\text{--}22^\circ\)):} Direct Clarabel achieves \(\chi^2_{\min} = 236.00\) (\(\chi^2_{\min}/N = 1.03\)), giving onshore-only profile corridors \(\phi_{\mathrm{sh}} \in [0.0796, 0.4120]\) (\(w_\phi = 0.3324\)) and \(\dot{\tau}_{\mathrm{sh}} \in [0.00074, 0.00462]\,\mathrm{MPa\,yr}^{-1}\) (\(w_\tau = 0.00389\); smaller in absolute magnitude than Nankai because of Cascadia's slower Juan de Fuca convergence rate \(\approx 40\,\mathrm{mm\,yr}^{-1}\) and lower onshore-preferred shallow locking). A noiseless \emph{prospective design forecast} adding 12 modern (\(2\,\mathrm{mm\,yr}^{-1}\)) seafloor GNSS-A beacons anchored to the live onshore fit shrinks \(w_\phi\) by \emph{\(-74.9\%\)} (\(0.3324 \to 0.0834\)) and \(w_\tau\) by \emph{\(-71.8\%\)} (\(0.00389 \to 0.00110\,\mathrm{MPa\,yr}^{-1}\); subject to the \(\pm 8.1\times 10^{-5}\,\mathrm{MPa\,yr}^{-1}\) \(q_{\mathrm{img}} = 10 \to 14\) sensitivity on \(\dot{\tau}_{\mathrm{sh}}\) endpoints noted above).
+\item
+  \textbf{Nankai Trough (Live Onshore Vertical GNSS, \(N = 451\), Li \& Chen, 2024; Curved Circular-Arc Surrogate \(6^\circ\text{--}20^\circ\)):} Direct Clarabel achieves \(\chi^2_{\min} = 1{,}020.01\) (\(\chi^2_{\min}/N = 2.26\)). Because \(\chi^2_{\min}/N > 1\) indicates roughly \(1.50\times\) unmodeled scatter relative to nominal uncertainties, we report \emph{both} nominal \(\Delta\chi^2 = 4.0\) (\(-75.7\%\) \(w_\phi\), \(-73.4\%\) \(w_\tau\)) and \emph{variance-rescaled \(\Delta\chi^2 = 4\hat{\sigma}^2\)} (\(-73.2\%\) \(w_\phi\), \(-70.5\%\) \(w_\tau\)), confirming strong prospective seafloor uncertainty compression under both scalings (complementing Evans et al., 2021).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\thetable}{6}
+\caption{Direct Clarabel Conforming-Basis (\(q = 8, q_{\mathrm{img}} = 10, q_G = 16\)) Cross-Margin Audits (Historical Seafloor vs.~Prospective Forecasts Anchored to Live Onshore GNSS)}\label{tab:6}
+\begin{tabular}{L{1.75in}R{0.45in}L{0.9in}R{0.85in}L{1.0in}R{0.85in}}
+\toprule
+Margin, Data Mode \& Profile Scaling & \(\chi^2_{\min}/N\) & Profile \(\phi_{\mathrm{sh}}\) & Width \(w_\phi\) (Change) & Profile \(\dot{\tau}_{\mathrm{sh}}\) {[}\(\mathrm{MPa\,yr}^{-1}\){]} & Width \(w_\tau\) (Change) \\
+\midrule
+\textbf{Pre-2011 Tohoku} (Live Seafloor GNSS-A, 5 sites) & \(24.13/15\) & \([0.2090,\, 0.6934]\) & \(0.4844\) & \([0.00000,\, 0.01408]\) & \(0.01408\) \\
+\textbf{Cascadia} (Live Onshore, \(N=230\), nominal \(\Delta\chi^2=4\)) & \(1.03\) & \([0.0796,\, 0.4120]\) & \(0.3324\) & \([0.00074,\, 0.00462]\) & \(0.00389\) \\
+Cascadia + Prospective \(12\) GNSS-A Forecast & --- & \([0.2024,\, 0.2858]\) & \(0.0834\) (\textbf{\(-74.9\%\)}) & \([0.00208,\, 0.00317]^\dagger\) & \(0.00110\) (\textbf{\(-71.8\%\)}) \\
+\textbf{Nankai} (Live Onshore, \(N=451\), nominal \(\Delta\chi^2=4\)) & \(2.26\) & \([0.4105,\, 0.6941]\) & \(0.2836\) & \([0.00496,\, 0.01006]\) & \(0.00510\) \\
+Nankai + Prospective \(12\) GNSS-A (nominal) & --- & \([0.4544,\, 0.5232]\) & \(0.0688\) (\textbf{\(-75.7\%\)}) & \([0.00572,\, 0.00708]\) & \(0.00136\) (\textbf{\(-73.4\%\)}) \\
+\textbf{Nankai} (Live Onshore, \textbf{variance-rescaled \(4\hat{\sigma}^2\)}) & \(2.26\) & \([0.3714,\, 0.7605]\) & \(0.3891\) & \([0.00424,\, 0.01122]\) & \(0.00699\) \\
+Nankai + Prospective \(12\) GNSS-A (\textbf{variance-rescaled}) & --- & \([0.4381,\, 0.5423]\) & \(0.1041\) (\textbf{\(-73.2\%\)}) & \([0.00539,\, 0.00745]\) & \(0.00206\) (\textbf{\(-70.5\%\)}) \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\raggedright Note: \(^\dagger\)Cascadia \(\dot{\tau}_{\mathrm{sh}}\) endpoints carry a reference-run \(q_{\mathrm{img}} = 10 \to 14\) image-quadrature sensitivity of up to \(8.1\times 10^{-5}\,\mathrm{MPa\,yr}^{-1}\).\end{minipage}
+\end{table}
+
+\section{Discussion, Limitations, and Open Problems}
+
+By moving strictly to conforming finite-energy \(H^{1/2}_{00}(\Gamma)\) slip bases with explicit stiffness and surface Green's quadrature refinement checks, direct interior-point Clarabel SOCPs with independently checked strictly feasible polar duals across every rejection test and outward-rounded numerical full-domain optima, exact-endpoint common-window alignment with continuous multi-dip convex-hull relocking, and a finite-grid 3D Maxwell stress-redistribution benchmark, we have separated mathematically rigorous continuum bounds from discretization, solver, and rheological artifacts. As a structural limitation, the Table 1B curved stress-shadow amplifications and Table 6 prospective seafloor forecast reductions are evaluated on prescribed cylindrical circular-arc regional slab surrogates; full 3D Slab2 geometry with along-strike variation and non-constant curvature could alter those regional numbers and has not been tested here. Five concrete open problems emerge directly from this work:
+
+\subsection*{\texorpdfstring{Open Question 8.1 (Conforming Finite-Energy Bases Preserving Exact \(Z\)-Matrix / M-Matrix Sign Structure)}{Open Question 8.1 (Conforming Finite-Energy Bases Preserving Exact Z-Matrix / M-Matrix Sign Structure)}}
+\addcontentsline{toc}{subsection}{Open Question 8.1 (Conforming Finite-Energy Bases Preserving Exact \(Z\)-Matrix / M-Matrix Sign Structure)}
+
+While our conforming \(Q_1\) bilinear-hat basis demonstrates finite-energy quadrature refinement stability (\(0.012\%\text{--}0.088\%\) \(q=8\to 12\) drift) and strict Loewner softening (\(\mathbf{K}_{\mathrm{HS}} \prec \mathbf{K}_{\mathrm{WS}}\)), overlapping hat corners introduce \(60/1{,}260\) small positive off-diagonal entries (\(\le 0.101\) of the diagonal). Do conforming \(P_1\) linear triangular dislocation elements (Meade, 2007; Nikkhoo \& Walter, 2015) on acute Delaunay triangulations (or dual-mesh / spectral \(H^{1/2}_{00}\) bases) preserve strict \(Z\)-matrix monotonicity (\(0\) positive off-diagonals) simultaneously with finite-energy convergence on curved half-space megathrusts?
+
+\subsection*{Open Question 8.2 (Coupled Space-Time Viscoelastic Cones Resolving Multi-Maxwell-Time Stress Rotation)}
+\addcontentsline{toc}{subsection}{Open Question 8.2 (Coupled Space-Time Viscoelastic Cones Resolving Multi-Maxwell-Time Stress Rotation)}
+
+Our finite-grid 3D Maxwell benchmark shows that while mantle-wedge-only relaxation is decisively rejected at \(\kappa = 0.00\) (\(+3.31\text{ to }+4.08\)), 3D elastic stress redistribution inside the continental mantle wedge reaches median \(\kappa = 0.127\) (max \(0.186\)) by \(\Delta t/\tau_M = 1\) (whereas at the tested \(\kappa = 0.25\) grid point single-epoch Table 4 excesses are non-rejecting at \(+0.86\text{ to }+1.55\)) and median \(\kappa = 0.297\) (max \(0.453\)) by \(\Delta t/\tau_M = 3\) (where \(\kappa = 0.50\) falls below the Borell reference threshold \(\sqrt{D_{\mathrm{eff}}}\)). Lifting Theorem 5 to multi-epoch postseismic trajectories \(\mathbf{u}(t_1), \dots, \mathbf{u}(t_K)\) by enforcing the coupled space-time elastic--viscoelastic Maxwell/Burgers/power-law differential inequalities directly across epochs could separate mantle-wedge and sub-slab relaxation even at \(\Delta t/\tau_M \gg 1\).
+
+\subsection*{Open Question 8.3 (Minimax Seafloor Array Geometry vs.~Classical D-Optimal Fisher Experimental Design)}
+\addcontentsline{toc}{subsection}{Open Question 8.3 (Minimax Seafloor Array Geometry vs.~Classical D-Optimal Fisher Experimental Design)}
+
+How does the optimal offshore seafloor beacon density minimizing the worst-case regularization-free \(\mathcal{K}_{\mathrm{mech}}^+\) profile width compare asymptotically and geometrically with classical D-optimal log-determinant Fisher experimental design (Evans et al., 2021) across curved subduction margins and mixed GNSS-A plus seafloor bottom-pressure networks?
+
+\subsection*{Open Question 8.4 (3D Lateral Subducting-Slab Elastic Contrast Union Cones)}
+\addcontentsline{toc}{subsection}{Open Question 8.4 (3D Lateral Subducting-Slab Elastic Contrast Union Cones)}
+
+Extending our 1D three-layer stratified propagator (\(2.17\times\) Moho contrast, \(11.51\%\) Green's shift) to a full 3D finite-element elastic union cone incorporating a cold, stiff dipping Pacific slab beneath a softer continental mantle wedge would quantify the incremental impact of lateral vs.~vertical elastic heterogeneity on Theorem 3's Borell--TIS excesses.
+
+\subsection*{Conjecture 8.5 (No-Overshoot and Interior Strict Decay of Continuum Conforming Frictionless Stress Shadows)}
+\addcontentsline{toc}{subsection}{Conjecture 8.5 (No-Overshoot and Interior Strict Decay of Continuum Conforming Frictionless Stress Shadows)}
+
+We conjecture that for any smooth convex-downward buried subduction megathrust dipping at \(\theta \in [5^\circ, 45^\circ]\) with burial depth \(z_0 > 0\) and Poisson ratio \(\nu \in [0, 0.4]\), the exact continuum \(H^{1/2}_{00}(\Gamma)\) frictionless shallow stress shadow driven by a locked downdip zone \(\phi_B \in [0, 1]\) exhibits \emph{no overshoot} anywhere on \(A\) (\(\operatorname{ess\,sup}_{\mathbf{x}\in A} \phi_A^{\mathrm{shadow}}(\mathbf{x}) \le 1\)) and \emph{strict interior decay away from the locking interface}: for every distance \(d_0 > 0\), there exists \(\varepsilon(d_0) > 0\) such that
+\[\operatorname{ess\,sup}_{\substack{\mathbf{x} \in A \\ \operatorname{dist}(\mathbf{x},\,\partial A \cap \partial B) \ge d_0}} \phi_A^{\mathrm{shadow}}(\mathbf{x}) \;\le\; 1 - \varepsilon(d_0),\]
+so that apparent \(\phi_A > 1\) overshoots in coarse point-collocation discretizations are numerical artifacts rather than continuum instabilities.
+
+\section{Reproducibility and Data Availability}
+
+All primary geodetic datasets analyzed in this study are publicly archived under persistent DOIs: 2011--2021 Tohoku-oki onshore GEONET time series (\href{https://doi.org/10.5281/zenodo.8039450}{doi:10.5281/zenodo.8039450}), pre-2011 and 2011--2020 Japan Trench seafloor GNSS-A time series (\href{https://doi.org/10.5281/zenodo.4628550}{doi:10.5281/zenodo.4628550}), and Cascadia and Nankai vertical crustal deformation catalogs (\href{https://doi.org/10.5281/zenodo.12793317}{doi:10.5281/zenodo.12793317}). Curved fault geometries in Sections 2 and 7 are prescribed cylindrical circular-arc regional slab surrogates defined analytically inside the companion scripts (motivated by regional dip ranges reported in Hayes et al., 2018) rather than gridded USGS Slab2 files loaded at runtime. A self-contained companion verification archive accompanies this manuscript containing all conforming stiffness, stratified-propagator, Clarabel SOCP, Parseval--Fourier 3D Maxwell, and offline zero-internet self-test scripts, checksum manifests, and reproduction instructions; it is deposited with this paper on Zenodo. The Lean source is cited in the footnote on the first page.
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, under author's supervision and/or steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini.
+
+\section*{References}
+{\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}}
+\item Agata, R., Barbot, S. D., Fujita, K., Hyodo, M., Iinuma, T., Nakata, R., Ichimura, T., \& Hori, T. (2019). Rapid mantle flow with power-law creep explains deformation after the 2011 Tohoku earthquake. \emph{Nature Communications}, 10, 1385. \href{https://doi.org/10.1038/s41467-019-08984-7}{doi:10.1038/s41467-019-08984-7}
+\item Argus, D. F., Gordon, R. G., \& DeMets, C. (2011). Geologically current motion of 56 plates relative to the no-net-rotation reference frame. \emph{Geochemistry, Geophysics, Geosystems}, 12(11), Q11001. \href{https://doi.org/10.1029/2011gc003751}{doi:10.1029/2011gc003751}
+\item Berman, A., \& Plemmons, R. J. (1994). \emph{Nonnegative Matrices in the Mathematical Sciences}. SIAM. \href{https://doi.org/10.1137/1.9781611971262}{doi:10.1137/1.9781611971262}
+\item Borell, C. (1975). The Brunn--Minkowski inequality in Gauss space. \emph{Inventiones Mathematicae}, 30(2), 207--216. \href{https://doi.org/10.1007/bf01425510}{doi:10.1007/bf01425510}
+\item DeMets, C., Gordon, R. G., Argus, D. F., \& Stein, S. (1994). Effect of recent revisions to the geomagnetic reversal time scale on estimates of current plate motions. \emph{Geophysical Research Letters}, 21(20), 2191--2194. \href{https://doi.org/10.1029/94gl02118}{doi:10.1029/94gl02118}
+\item Evans, E. L., Minson, S. E., \& Chadwell, C. D. (2021). Imaging the next Cascadia earthquake: optimal design for a seafloor GNSS-A network. \emph{Geophysical Journal International}, 228(2), 944--957. \href{https://doi.org/10.1093/gji/ggab360}{doi:10.1093/gji/ggab360}
+\item Freed, A. M., Hashima, A., Becker, T. W., Okaya, D. A., Sato, H., \& Hatanaka, Y. (2017). Resolving depth-dependent subduction zone viscosity and afterslip from postseismic deformation. \emph{Earth and Planetary Science Letters}, 459, 279--290. \href{https://doi.org/10.1016/j.epsl.2016.11.040}{doi:10.1016/j.epsl.2016.11.040}
+\item Goulart, P. J., \& Chen, Y. (2024). Clarabel: An interior-point solver for conic programs with quadratic objectives. \emph{arXiv preprint} arXiv:2405.12762. \url{https://arxiv.org/abs/2405.12762}
+\item Haskell, N. A. (1953). The dispersion of surface waves on multilayered media. \emph{Bulletin of the Seismological Society of America}, 43(1), 17--34. \href{https://doi.org/10.1785/BSSA0430010017}{doi:10.1785/BSSA0430010017}
+\item Hayes, G. P., Moore, G. L., Portner, D. E., Hearne, M., Flamme, H., Furtney, M., \& Smoczyk, G. M. (2018). Slab2, a comprehensive subduction zone geometry model. \emph{Science}, 362(6410), 58--61. \href{https://doi.org/10.1126/science.aat4723}{doi:10.1126/science.aat4723}
+\item Herman, M. W., Furlong, K. P., \& Govers, R. (2018). The accumulation of slip deficit in subduction zones in the absence of mechanical coupling. \emph{Journal of Geophysical Research: Solid Earth}, 123(9), 8260--8278. \href{https://doi.org/10.1029/2018jb016336}{doi:10.1029/2018jb016336}
+\item Iinuma, T., Hino, R., Kido, M., Inazu, D., Osada, Y., Ito, Y., Ohzono, M., Tsushima, H., Suzuki, S., Fujimoto, H., \& Miura, S. (2012). Coseismic slip distribution of the 2011 off the Pacific Coast of Tohoku Earthquake (M9.0). \emph{Journal of Geophysical Research: Solid Earth}, 117(B7), B07409. \href{https://doi.org/10.1029/2012jb009186}{doi:10.1029/2012jb009186}
+\item Iinuma, T., Hino, R., Uchida, N., Nakamura, W., Kido, M., Osada, Y., \& Miura, S. (2016). Seafloor observations indicate spatial separation of coseismic and postseismic slip. \emph{Nature Communications}, 7, 13506. \href{https://doi.org/10.1038/ncomms13506}{doi:10.1038/ncomms13506}
+\item Kennett, B. L. N., \& Kerry, N. J. (1979). Seismic waves in a stratified half space. \emph{Geophysical Journal International}, 57(3), 557--583. \href{https://doi.org/10.1111/j.1365-246X.1979.tb06779.x}{doi:10.1111/j.1365-246X.1979.tb06779.x}
+\item Lawson, C. L., \& Hanson, R. J. (1995). \emph{Solving Least Squares Problems}. SIAM. \href{https://doi.org/10.1137/1.9781611971217}{doi:10.1137/1.9781611971217}
+\item Li, S., \& Chen, L. (2024). Vertical crustal deformation due to viscoelastic earthquake cycles at subduction zones. \emph{Journal of Geophysical Research: Solid Earth}, 129(8), e2024JB028817. \href{https://doi.org/10.1029/2024jb028817}{doi:10.1029/2024jb028817} (dataset \href{https://doi.org/10.5281/zenodo.12793317}{doi:10.5281/zenodo.12793317})
+\item Lindsey, E. O., Mallick, R., Hubbard, J. A., Bradley, K. E., Almeida, R. V., Moore, J. D. P., B\"urgmann, R., \& Hill, E. M. (2021). Slip rate deficit and earthquake potential on shallow megathrusts. \emph{Nature Geoscience}, 14(5), 321--326. \href{https://doi.org/10.1038/s41561-021-00736-x}{doi:10.1038/s41561-021-00736-x}
+\item Lions, J.-L., \& Magenes, E. (1972). \emph{Non-Homogeneous Boundary Value Problems and Applications}, Vol. I. Springer. \href{https://doi.org/10.1007/978-3-642-65161-8}{doi:10.1007/978-3-642-65161-8}
+\item Meade, B. J. (2007). Algorithms for the calculation of exact displacements, strains, and stresses for triangular dislocation elements in a uniform elastic half space. \emph{Computers \& Geosciences}, 33(8), 1064--1075. \href{https://doi.org/10.1016/j.cageo.2006.12.003}{doi:10.1016/j.cageo.2006.12.003}
+\item Mindlin, R. D. (1936). Force at a point in the interior of a semi-infinite solid. \emph{Physics}, 7(5), 195--202. \href{https://doi.org/10.1063/1.1745385}{doi:10.1063/1.1745385}
+\item Nikkhoo, M., \& Walter, T. R. (2015). Triangular dislocation: an analytical, artefact-free solution. \emph{Geophysical Journal International}, 201(2), 1119--1141. \href{https://doi.org/10.1093/gji/ggv035}{doi:10.1093/gji/ggv035}
+\item Okada, Y. (1985). Surface deformation due to shear and tensile faults in a half-space. \emph{Bulletin of the Seismological Society of America}, 75(4), 1135--1154. \href{https://doi.org/10.1785/bssa0750041135}{doi:10.1785/bssa0750041135}
+\item Ozawa, S., Nishimura, T., Suito, H., Kobayashi, T., Tobita, M., \& Imakiire, T. (2011). Coseismic and postseismic slip of the 2011 magnitude-9 Tohoku-Oki earthquake. \emph{Nature}, 475(7356), 373--376. \href{https://doi.org/10.1038/nature10227}{doi:10.1038/nature10227}
+\item Parker, R. L. (1994). \emph{Geophysical Inverse Theory}. Princeton University Press. \href{https://doi.org/10.1515/9780691206837}{doi:10.1515/9780691206837}
+\item Rockafellar, R. T. (1970). \emph{Convex Analysis}. Princeton University Press. \href{https://doi.org/10.1515/9781400873173}{doi:10.1515/9781400873173}
+\item Stark, P. B., \& Parker, R. L. (1995). Bounded-variable least-squares: an algorithm and applications. \emph{Computational Statistics}, 10(2), 129--141.
+\item Sun, T., Wang, K., Iinuma, T., Hino, R., He, J., Fujimoto, H., Kido, M., Osada, Y., Miura, S., Ohta, Y., \& Hu, Y. (2014). Prevalence of viscoelastic relaxation after the 2011 Tohoku-oki earthquake. \emph{Nature}, 514(7520), 84--87. \href{https://doi.org/10.1038/nature13778}{doi:10.1038/nature13778}
+\item Takamatsu, N., Muramatsu, H., Abe, S., Hatanaka, Y., Furuya, T., Kakiage, Y., Ohashi, K., Kato, C., Ohno, K., \& Kawamoto, S. (2023). New GEONET analysis strategy at GSI: daily coordinates of over 1300 GNSS CORS in Japan throughout the last quarter century. \emph{Earth, Planets and Space}, 75, 49. \href{https://doi.org/10.1186/s40623-023-01787-7}{doi:10.1186/s40623-023-01787-7}
+\item Thomson, W. T. (1950). Transmission of elastic waves through a stratified solid medium. \emph{Journal of Applied Physics}, 21(2), 89--93. \href{https://doi.org/10.1063/1.1699629}{doi:10.1063/1.1699629}
+\item Tomita, F. (2023). Pre-processed and modeled GNSS time-series after the 2011 Tohoku Earthquake {[}Dataset{]}. \emph{Zenodo}. \href{https://doi.org/10.5281/zenodo.8039450}{doi:10.5281/zenodo.8039450}
+\item Tsirelson, B. S., Ibragimov, I. A., \& Sudakov, V. N. (1976). Norms of Gaussian sample functions. In \emph{Proceedings of the Third Japan--USSR Symposium on Probability Theory}, Lecture Notes in Mathematics 550, 20--41. Springer. \href{https://doi.org/10.1007/BFb0077482}{doi:10.1007/BFb0077482}
+\item Wang, K., Hu, Y., \& He, J. (2012). Deformation cycles of subduction earthquakes in a viscoelastic Earth. \emph{Nature}, 484(7394), 327--332. \href{https://doi.org/10.1038/nature11032}{doi:10.1038/nature11032}
+\item Wang, K., Liu, T., \& Sun, T. (2026). Shallow creep in the leaky stress shadow of locked zones of subduction megathrusts. \emph{Geophysical Research Letters}, 53(8), e2025GL120927. \href{https://doi.org/10.1029/2025gl120927}{doi:10.1029/2025gl120927}
+\item Wang, K., \& Tr\'ehu, A. M. (2016). Invited review paper: Some outstanding issues in the study of great megathrust earthquakes. \emph{Journal of Geodynamics}, 98, 1--18. \href{https://doi.org/10.1016/j.jog.2016.03.010}{doi:10.1016/j.jog.2016.03.010}
+\item Wang, R., Lorenzo-Mart\'{\i}n, F., \& Roth, F. (2006). PSGRN/PSCMP---a new code for calculating co- and post-seismic deformation, geoid and gravity changes based on the viscoelastic-gravitational dislocation theory. \emph{Computers \& Geosciences}, 32(4), 527--541. \href{https://doi.org/10.1016/j.cageo.2005.08.006}{doi:10.1016/j.cageo.2005.08.006}
+\item Watanabe, S., Ishikawa, T., Nakamura, Y., \& Yokota, Y. (2021). Co- and postseismic slip behaviors extracted from decadal seafloor geodesy after the 2011 Tohoku-oki earthquake. \emph{Earth, Planets and Space}, 73, 162. \href{https://doi.org/10.1186/s40623-021-01487-0}{doi:10.1186/s40623-021-01487-0} (dataset \href{https://doi.org/10.5281/zenodo.4628550}{doi:10.5281/zenodo.4628550})
+\item Wei, S., Graves, R., Helmberger, D., Avouac, J.-P., \& Jiang, J. (2012). Sources of shaking and flooding during the Tohoku-Oki earthquake: A mixture of rupture styles. \emph{Earth and Planetary Science Letters}, 333--334, 91--100. \href{https://doi.org/10.1016/j.epsl.2012.04.006}{doi:10.1016/j.epsl.2012.04.006}
+\item Yamazaki, Y., Cheung, K. F., \& Lay, T. (2018). A self-consistent fault slip model for the 2011 Tohoku earthquake and tsunami. \emph{Journal of Geophysical Research: Solid Earth}, 123(2), 1435--1458. \href{https://doi.org/10.1002/2017jb014749}{doi:10.1002/2017jb014749}
+\end{list}}
+
+\end{document}
