@@ -1,9 +1,10 @@
 # Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults
 
 **Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
-**Release:** `v1` (December 17, 2026)
+**Release:** `v2` (December 20, 2026; wording update, mathematics and Lean source unchanged from `v1`)  
+**Zenodo DOI:** [`v2`: 10.5281/zenodo.25454814](https://doi.org/10.5281/zenodo.25454814) · [`v1`: 10.5281/zenodo.25327996](https://doi.org/10.5281/zenodo.25327996) · [Latest version: 10.5281/zenodo.25327995](https://doi.org/10.5281/zenodo.25327995)
 
-This repository contains the frozen manuscript ([`paper/megathrust_slip_gauge_v1.pdf`](paper/megathrust_slip_gauge_v1.pdf), `v1`), public LaTeX source ([`paper/megathrust_slip_gauge.tex`](paper/megathrust_slip_gauge.tex)), and Lean 4 formalization companion (`lean/` and `comparator/`) for *Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults*.
+This repository contains the frozen manuscript ([`paper/megathrust_slip_gauge_v2.pdf`](paper/megathrust_slip_gauge_v2.pdf), `v2`), public LaTeX source ([`paper/megathrust_slip_gauge_v2.tex`](paper/megathrust_slip_gauge_v2.tex)), and Lean 4 formalization companion (`lean/` and `comparator/`, unchanged from `v1`) for *Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults*.
 
 ## Summary
 
@@ -13,15 +14,15 @@ Estimates of shallow subduction megathrust locking and postseismic mantle relaxa
 
 | Path | Description |
 | --- | --- |
-| `paper/megathrust_slip_gauge_v1.pdf` | Frozen `v1` manuscript PDF (21 pages) |
-| `paper/megathrust_slip_gauge.tex` | Public LaTeX source for `v1` |
-| `lean/` | Pure-Mathlib Lean 4 (`v4.35.0`) formalization (`35` mapped declarations across `16` `.lean` files, `0` custom axioms, `0` cited axioms) |
-| `comparator/` | Sandboxed `lake comparator` challenge file (`Challenge.lean`), configuration (`comparator.json`), and verification guide (`nanoda 0.4.32`) |
+| `paper/megathrust_slip_gauge_v2.pdf` | Frozen `v2` manuscript PDF (20 pages; MD5 `c8f997bb794a304cf3db9e7b8caf02fd`) |
+| `paper/megathrust_slip_gauge_v2.tex` | Public LaTeX source for `v2` (MD5 `028e450ced95b8d4df0aa710c2048834`) |
+| `lean/` | Pure-Mathlib Lean 4 (`v4.35.0`) formalization (`35` mapped declarations across `16` `.lean` files, `0` custom axioms, `0` cited axioms; byte-identical to `v1`) |
+| `comparator/` | Sandboxed `lake comparator` challenge file (`Challenge.lean`), configuration (`comparator.json`), and verification guide (`nanoda 0.4.32`; byte-identical to `v1`) |
 | `SHA256SUMS` | SHA-256 checksums for the manuscript, source, repository metadata, and frozen statement digest |
 
 ## Lean 4 Verification Scope
 
-- **Scope (`35` mapped declarations across `35` mapped rows of `38` total rows: `32` unconditional + `3` conditional on explicit continuum-elasticity hypotheses, `0` custom axioms, `0` cited axioms; `2` rows not formalized + `1` not counted remain in paper):** The finite-dimensional bounds are verified in Lean 4 (`v4.35.0`, Mathlib `v4.35.0`) from Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and checked with `lake comparator` using `nanoda 0.4.32`. They cover the analytic continuation step and parts `(3)–(4)` of Theorem 1, Theorems 2–4, and the Gaussian tail and viscosity bounds for the potency infima in Theorem 5; the matrix conclusions of Theorem 1(1)–(2) use explicit continuum-elasticity hypotheses. The two-node illustration in the proof of Theorem 1(4), one Section 4.2 tail value, and the numerical runs of Tables 1–6 remain outside the formalization. See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.tsv), [`lean/WHAT_TO_READ.md`](lean/WHAT_TO_READ.md), and [`comparator/README.md`](comparator/README.md) for verification instructions and theorem-by-theorem mappings.
+The main results are verified in Lean 4 given the stated hypotheses described next, checked with `lake comparator` using `nanoda 0.4.32` (zero custom axioms; `35` mapped declarations across `16` `.lean` files: `32` unconditional and `3` conditional on explicit continuum-elasticity hypotheses). Specifically, the formalization covers the analytic continuation step and parts `(3)–(4)` of Theorem 1, Theorems 2–4, and the Gaussian tail and viscosity bounds for the potency infima in Theorem 5 unconditionally, and the matrix conclusions of Theorem 1(1)–(2) given explicit continuum-elasticity hypotheses. The two-node illustration in the proof of Theorem 1(4), one Section 4.2 tail value, and the empirical GNSS/GNSS-A data analyses and synthetic forecasts of Tables 1–6 remain outside the formalization. See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.tsv), and [`comparator/README.md`](comparator/README.md) for verification instructions and theorem-by-theorem mappings.
 
 ## How to Verify
 
