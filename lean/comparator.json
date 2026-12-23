@@ -1,0 +1,41 @@
+{
+  "challenge_module": "RegistryChallenge",
+  "solution_module": "RegistrySolution",
+  "definition_names": [],
+  "theorem_names": [
+    "MegathrustSlipGauge.thm1_1",
+    "MegathrustSlipGauge.thm1_1_unique",
+    "MegathrustSlipGauge.thm1_2",
+    "MegathrustSlipGauge.thm1_3_mmatrix",
+    "MegathrustSlipGauge.thm1_3_inv_pos",
+    "MegathrustSlipGauge.thm1_3_shadow",
+    "MegathrustSlipGauge.thm1_4",
+    "MegathrustSlipGauge.thm2_1_convex_compact",
+    "MegathrustSlipGauge.thm2_1_attained",
+    "MegathrustSlipGauge.thm2_1_zero_gap",
+    "MegathrustSlipGauge.thm2_2_every_bound",
+    "MegathrustSlipGauge.thm2_2_weak",
+    "MegathrustSlipGauge.thm2_2_excludes_zero",
+    "MegathrustSlipGauge.thm3_anull_closed_convex",
+    "MegathrustSlipGauge.thm3_attained",
+    "MegathrustSlipGauge.thm3_1",
+    "MegathrustSlipGauge.thm3_2_weak",
+    "MegathrustSlipGauge.thm3_2_strong",
+    "MegathrustSlipGauge.thm3_3_general",
+    "MegathrustSlipGauge.thm3_3",
+    "MegathrustSlipGauge.thm4_minimizer",
+    "MegathrustSlipGauge.thm4",
+    "MegathrustSlipGauge.thm5_1",
+    "MegathrustSlipGauge.thm5_2_convex",
+    "MegathrustSlipGauge.thm5_2_attained",
+    "MegathrustSlipGauge.thm5_2",
+    "MegathrustSlipGauge.thm5_2_moment",
+    "MegathrustSlipGauge.thm5_2_maxwell"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
