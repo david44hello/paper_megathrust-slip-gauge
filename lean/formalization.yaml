@@ -1,0 +1,240 @@
+version: v0.4
+project:
+  name: >-
+    Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults
+  description: >-
+    Twenty-eight compared theorems, all parts of Theorems 1 to 5 of the paper. No published theorem is a
+    hypothesis. (1) An elastic body in three-dimensional space has a buried fault and a connected cut domain,
+    and displacements of finite energy are given whose jumps are linearly independent slip functions. The
+    energy stiffness matrix K is symmetric and positive definite for every bounded, symmetric and uniformly
+    positive definite elasticity tensor, and s^T K s / 2 is the elastic energy. For equilibrium displacements
+    the strain and K do not depend on the choice. For constant isotropic moduli with mu > 0 and 3 lambda + 2
+    mu > 0 and nonnegative slip functions, K of the half-space with a free surface is strictly smaller in the
+    Loewner order than K of the whole space, and so is every averaged self-stiffness. For positive areas A_i,
+    if S = A^-1 K has no positive entry off the diagonal, then S is a nonsingular M-matrix, S^-1 is positive
+    on irreducible blocks, stress shadows of nonnegative slip are nonnegative, and a cap that the shadow
+    exceeds at some node forces a negative stressing rate at some node of the zone. (2) The set of slip rates
+    between 0 and V_pl with nonnegative stressing rates and a misfit of at most rho is convex and compact, and
+    linear functions attain their minimum and maximum on it if it is not empty. Every dual witness gives a
+    lower bound, and a positive lower bound for the average stressing of a zone excludes zero average
+    stressing there. For at least one patch, V_pl > 0 and rho > 0 and under Slater's condition there is no
+    duality gap, and every valid lower bound has a dual witness. (3) The set of all sums of afterslip, capped
+    relocking and a frame offset is closed and convex, and for a cap that is not negative the distance of the
+    data to it is attained. For one geometry whose dip-slip cone lies in the afterslip cone the relocking is
+    absorbed by a shift. For a cap that is not negative, dual witnesses give lower bounds for the distance,
+    and one is exact. If the true value lies in this set, or in any set that is closed under frame offsets,
+    then for centered Gaussian noise and every t > 0 the distance is at least sqrt(D_eff) + t with probability
+    at most exp(-t^2/2). (4) For V_pl >= 0 the minimum of chi^2 is attained. For Delta chi^2 > 0 the profile
+    region is compact and convex, and all its predictions lie within sqrt(Delta chi^2) of the best one in the
+    norm that is weighted with the covariance. (5) The tail bound of (3) holds with viscous strain in a cone
+    around the coseismic stress. The joint program for afterslip, relocking and viscous strain is convex, and
+    for positive voxel volumes its minima exist if it has a feasible point. If the true parameters satisfy the
+    caps and lie in the cone, then with probability at least 1 - exp(-t^2/2) a positive minimal potency bounds
+    the smallest effective viscosity on the active voxels by an explicit number, also in the form with the
+    seismic moment. For one Maxwell voxel at fixed total strain, without viscous strain at the start, this
+    effective viscosity is at least the true one and tends to it for short times. The existence of the
+    displacements in (1) is not proved.
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [physics.geo-ph, math.OC, math.AP]
+  msc2020: [86A15, 86A22, 74B05, 90C25]
+sources:
+- title: "Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25327995
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25327995
+  relationship: formalizes
+  note: >-
+    Preprint, first version December 17, 2026. The formalization covers Theorems 1 to 5. Not covered are the
+    data analyses, the solver runs and the tables, and the existence of the equilibrium displacements, which
+    are given in Theorem 1.
+prover:
+  name: Lean
+  version: v4.35.0
+dependencies:
+- name: mathlib
+  version: v4.35.0
+artifacts:
+  lean_root: .
+  lean_toolchain: lean-toolchain
+  lakefile: lakefile.toml
+  lake_manifest: lake-manifest.json
+  challenge_module: RegistryChallenge
+  solution_module: RegistrySolution
+  comparator_config: comparator.json
+  verification_script: scripts/check.sh
+  readme: README.md
+  reading_guide: WHAT_TO_READ.md
+  claim_map: CLAIM_MAP.tsv
+  axiom_probe: PrintAxioms.lean
+  frozen_manifest: FROZEN_STATEMENTS_SHA256SUMS
+summary:
+  title: >-
+    Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults
+  abstract: >-
+    Machine-checked proofs of the five theorems of a paper on what positions measured at the surface can prove
+    about a subduction fault. For linearly independent slip functions on a buried fault that does not cut the
+    body into two parts, the elastic stiffness matrix is positive definite. For constant isotropic moduli and
+    nonnegative slip functions a free surface makes it strictly smaller in the Loewner order. This is proved
+    for displacements of finite energy in the continuum: the jump across the fault is defined by Green's
+    formula, a displacement without strain on a connected cut domain is shown to be a rigid motion without a
+    jump, and unique continuation is proved with a Carleman estimate. The equilibrium displacements are given,
+    their existence is not proved. The other theorems are about convex programs in finite dimensions and
+    Gaussian noise: strong duality under Slater's condition and dual witnesses for bounds on the slip, a test
+    for afterslip that allows any relocking up to a cap and any frame offset, with the tail bound exp(-t^2/2)
+    under the null hypothesis, a bound on the predictions of all models that fit the data, and an upper bound
+    for the smallest effective viscosity on the active voxels of the mantle model, if the minimal potency is
+    positive, that holds with probability at least 1 - exp(-t^2/2) if the true parameters satisfy the stated
+    caps and lie in the cone around the coseismic stress.
+status:
+  scope: >-
+    The 28 compared theorems state the numbered claims of Theorems 1 to 5. The comparison with Maxwell
+    viscosity in Theorem 5 (2) is for one voxel, without stress transfer in three dimensions. The hypotheses
+    are the assumptions of the paper about the data. Lean also asks that the displacements are integrable near
+    the fault, which follows from Korn's inequality. In Theorem 1 (1), (2) the displacements are given. Not
+    formalized are the existence of these equilibrium displacements, the second formula for K with the traction
+    on the fault (Section 2.1), the amplification by stress transfer in three dimensions (Section 6.3), and the
+    data analyses, solver runs, audits and tables. Three facts behind the definitions are not proved either:
+    that the jump in Green's formula is the difference of the two traces, that the displacement itself and not
+    only its strain is unique, and that the trace-free symmetric tensors have an orthonormal basis that starts
+    along the coseismic stress. No
+    published theorem is a hypothesis. CLAIM_MAP.tsv and WHAT_TO_READ.md give the details.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
+fidelity:
+  divergences: >-
+    The paper describes slip functions with the trace space of the fault. In Lean the jump of a displacement
+    is defined by Green's formula with smooth symmetric tensor fields, and the slip functions are any linearly
+    independent functions for which the displacements exist, in Theorem 1 (2) nonnegative ones. The half-space
+    is the open set of positive depth. The limit at infinity holds up to a set of volume zero. The unit fields
+    on the fault are only measurable and orthogonal to each other. For Theorem 1 (2) the paper uses that
+    solutions are real analytic, and Lean uses a Carleman estimate. In Theorem 3 (3) the Gaussian tail is
+    computed directly for the norm of the projected noise, and the null set need not be closed or convex.
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
+alignment:
+  namespace: MegathrustSlipGauge
+  statements:
+  - source: "Theorem 1 (1), symmetry, positive definiteness and elastic energy."
+    lean: MegathrustSlipGauge.thm1_1
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1, setting, independence of K from the choice of the displacements."
+    lean: MegathrustSlipGauge.thm1_1_unique
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1 (2), softening by the free surface."
+    lean: MegathrustSlipGauge.thm1_2
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1 (3), M-matrix."
+    lean: MegathrustSlipGauge.thm1_3_mmatrix
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1 (3), positivity on irreducible blocks."
+    lean: MegathrustSlipGauge.thm1_3_inv_pos
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1 (3), stress shadow of a frictionless zone."
+    lean: MegathrustSlipGauge.thm1_3_shadow
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1 (4), negative stressing rate under a cap."
+    lean: MegathrustSlipGauge.thm1_4
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (1), convexity and compactness of F_rho."
+    lean: MegathrustSlipGauge.thm2_1_convex_compact
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (1), attained minimum and maximum."
+    lean: MegathrustSlipGauge.thm2_1_attained
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (1), zero duality gap."
+    lean: MegathrustSlipGauge.thm2_1_zero_gap
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (2), dual witness for every valid lower bound."
+    lean: MegathrustSlipGauge.thm2_2_every_bound
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (2), proof, lower bound from a dual witness."
+    lean: MegathrustSlipGauge.thm2_2_weak
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2 (2), exclusion of zero average shallow stressing."
+    lean: MegathrustSlipGauge.thm2_2_excludes_zero
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3, setting, closed and convex null set."
+    lean: MegathrustSlipGauge.thm3_anull_closed_convex
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3, setting, attained distance to the null set."
+    lean: MegathrustSlipGauge.thm3_attained
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 (1), relocking shift for one geometry."
+    lean: MegathrustSlipGauge.thm3_1
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 (2), lower bound from a dual witness."
+    lean: MegathrustSlipGauge.thm3_2_weak
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 (2), exact dual witness."
+    lean: MegathrustSlipGauge.thm3_2_strong
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 (3), Gaussian tail for general null sets."
+    lean: MegathrustSlipGauge.thm3_3_general
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 (3), Gaussian tail for the null set of the paper."
+    lean: MegathrustSlipGauge.thm3_3
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 4, setting, minimizer of chi^2."
+    lean: MegathrustSlipGauge.thm4_minimizer
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 4, profile region and bound on the predictions."
+    lean: MegathrustSlipGauge.thm4
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (1), the test with viscous strain in the misalignment cone."
+    lean: MegathrustSlipGauge.thm5_1
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (2), convexity of the joint program."
+    lean: MegathrustSlipGauge.thm5_2_convex
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (2), attained minima."
+    lean: MegathrustSlipGauge.thm5_2_attained
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (2), ceiling of the effective viscosity."
+    lean: MegathrustSlipGauge.thm5_2
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (2), ceiling in terms of the seismic moment."
+    lean: MegathrustSlipGauge.thm5_2_moment
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5 (2), comparison with Maxwell viscosity."
+    lean: MegathrustSlipGauge.thm5_2_maxwell
+    module: RegistryChallenge
+    status: proved
