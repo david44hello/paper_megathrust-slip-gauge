@@ -1,3 +1,17 @@
+<!-- LIVE-LINKS-START -->
+**Checked by two separate proof checkers: Lean 4 and nanoda. Statements compared with Comparator.**
+
+The formalized main theorems are proved using only Lean's three standard axioms, with no external results assumed (scope exceptions listed below).
+
+| Check | What it tells the reader | Result |
+|---|---|---|
+| Lean 4 | every step of the proofs is correct | passed |
+| nanoda | a second proof checker, written independently, agrees with Lean | passed |
+| Comparator | the theorems that are proved are exactly the ones we state | passed |
+
+Blog & proof news: https://mathpreprints.org/u/davegoel/lean/repo/paper_megathrust-slip-gauge/
+<!-- LIVE-LINKS-END -->
+
 # Lean 4 formalization: Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults
 
 This folder proves Theorems 1 to 5 of the paper. Theorem 1 (1), (2) is about displacements of finite energy of an elastic body in $\mathbb{R}^3$ with a fault. The other theorems are about finite matrices, second-order cone programs and Gaussian noise.
