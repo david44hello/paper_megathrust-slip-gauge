@@ -17,6 +17,8 @@ Lean 4 source: https://github.com/david44hello/paper_megathrust-slip-gauge/tree/
 
 Theorem numbers as in version 3 of the paper.
 
+Palomar entry: https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000274&version=1
+
 Blog and proof news: https://mathpreprints.org/u/davegoel/lean/repo/paper_megathrust-slip-gauge/
 
 ## Contents
