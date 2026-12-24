@@ -1,39 +1,40 @@
-paper_claim	paper_lines	lean_declaration	scope_class	scope_notes
-Theorem 1(1): K = K^T, E(s) = 1/2 s^T K s, and K positive definite (Korn rigidity argument)	42,49	MegathrustSlipGauge.thm1_1	PROVED GIVEN	given: zero kernel of the slip-to-strain map (continuum Korn rigidity + decay + basis independence; not in Lean's library)
-Theorem 1(2): K_HS < K_WS (Loewner) and (S_HS)_ii < (S_WS)_ii	43-45,51-53	MegathrustSlipGauge.thm1_2	PROVED GIVEN	given: minimum potential energy, energy split over z>=0 / z<0, strictly positive energy below the free surface (continuum facts; not in Lean's library)
-Theorem 1(2), proof: unique continuation; a real-analytic nonnegative energy density with positive total energy on a connected domain has positive energy on every nonempty open subregion	53	MegathrustSlipGauge.thm1_2_unique_continuation	PROVED	
-Theorem 1(1)-(2) from primitive continuum inputs: K_WS positive definite, K_WS - K_HS positive definite, (S_HS)_ii < (S_WS)_ii	42-53	MegathrustSlipGauge.thm1_2_from_continuum	PROVED GIVEN	given: independent slip jumps, zero whole-space strain forces zero jump (Korn rigidity), admissible trial field, weak equilibrium, real-analytic energy density with its energy representations; positive definiteness of K_HS alone is not asserted
-Theorem 1(3), proof: all eigenvalues of S = A^-1 K are strictly positive real	55	MegathrustSlipGauge.thm1_3_eigenvalues	PROVED	
-Theorem 1(3): a Z-matrix S = A^-1 K (K positive definite, A positive diagonal) is a nonsingular M-matrix, S^-1 >= 0	46,55	MegathrustSlipGauge.thm1_3_mmatrix	PROVED	M-matrix by Berman-Plemmons characterization N38 (Z-matrix, inverse-nonnegative)
-Theorem 1(3): S^-1 strictly positive on every irreducible interaction block	46,55	MegathrustSlipGauge.thm1_3_inv_pos	PROVED	stated for every pair joined by a path in the interaction graph
-Theorem 1(3), proof: S_AA^-1 >= 0 and -S_AB >= 0	55	MegathrustSlipGauge.thm1_3_blocks	PROVED	
-Theorem 1(3): frictionless shadow s_A = -S_AA^-1 S_AB s_B >= 0	46	MegathrustSlipGauge.thm1_3_shadow	PROVED	
-Theorem 1(4): overshoot cap forces negative stressing at some node of A	47,57	MegathrustSlipGauge.thm1_4	PROVED	no s_B >= 0 hypothesis needed
-Theorem 1(4), proof remark: two-node illustration	57		not formalized	illustrative example; not formalized
-Theorem 2(1): F_rho convex and compact (globally convex SOCP)	95-96,101	MegathrustSlipGauge.thm2_1_convex_compact	PROVED	
-Theorem 2(1): min and max of c^T s attained on F_rho	96,101	MegathrustSlipGauge.thm2_1_attained	PROVED	when F_rho is nonempty
-Theorem 2(1): zero duality gap for min and max (Slater)	96,101	MegathrustSlipGauge.thm2_1_zero_gap	PROVED	
-Theorem 2(2): every lower bound c^T s >= L admits a dual witness with value L	97-98	MegathrustSlipGauge.thm2_2_every_bound	PROVED	Slater's condition; standing assumptions Vpl>0, rho>0, at least one patch
-Theorem 2(2), proof: weak duality, every witness gives c^T s >= L	101-102	MegathrustSlipGauge.thm2_2_weak	PROVED	
-Theorem 2(2): positive dual bound for c = S^T a_A excludes zero average shallow stressing	99	MegathrustSlipGauge.thm2_2_excludes_zero	PROVED	
-Theorem 3: orthogonal projector onto (col W)^perp exists (non-vacuity of P)	112	MegathrustSlipGauge.isPerpProj_exists	PROVED	
-Theorem 3: A_null is closed and convex	114-115	MegathrustSlipGauge.thm3_anull_closed_convex	PROVED	
-Theorem 3: Z_Farkas = min over A_null is attained	117	MegathrustSlipGauge.thm3_attained	PROVED	
-Theorem 3(1): single-geometry relocking-shift equivalence	118,125	MegathrustSlipGauge.thm3_1	PROVED	
-Theorem 3(2): certified lower bound Z_Farkas >= w^T u_obs - Vpl dt 1^T mu	119-120	MegathrustSlipGauge.thm3_2_weak	PROVED	
-Theorem 3(2): strong duality, equality at the primal-dual optimum	119-121,125	MegathrustSlipGauge.thm3_2_strong	PROVED	
-Theorem 3(3): P(Z_Farkas >= sqrt(D_eff) + t) <= exp(-t^2/2) for any frame-invariant null set	122-125	MegathrustSlipGauge.thm3_3_general	PROVED	stated for every null set that contains u0 and is closed under frame translates u + R theta
-Theorem 3(3): the bound for A_null under H0	122-123	MegathrustSlipGauge.thm3_3	PROVED	
-Section 4.1: Z_excess 3.0, 4.0, 5.0 give p <= 1.2e-2, 3.4e-4, 3.8e-6; Section 4.2: 2.59 gives p <= 3.5e-2; 11.08 gives p <= e^-61.3 < 1e-26	127,179	MegathrustSlipGauge.thm3_tail_values	PROVED	exponential inequalities at the displayed values; not certificates of the data
-Section 4.2: tail value for the largest onshore excess	179		not formalized	illustrative tail value; not formalized
-Theorem 4: profile-region minimizer of chi^2 over K_mech exists	187	MegathrustSlipGauge.thm4_minimizer	PROVED	
-Theorem 4, proof: chi^2(s) >= chi^2_min + ||Sigma^-1/2 G (s - s*)||^2	192	MegathrustSlipGauge.thm4_expansion	PROVED	
-Theorem 4: profile region = F_rho of radius sqrt(chi2_min + d), compact, convex, prediction bound sqrt(d)	189-190	MegathrustSlipGauge.thm4	PROVED	
-Theorem 5(1): A_null + C_visco convex and Borell-TIS bound holds for it	229	MegathrustSlipGauge.thm5_1	PROVED	
-Theorem 5(2): true field feasible except with probability <= exp(-t^2/2)	230,234	MegathrustSlipGauge.thm5_2_event	PROVED	
-Theorem 5(2): effective-viscosity proxy ceiling given feasibility and I_min > 0	230-231,234	MegathrustSlipGauge.thm5_2	PROVED	zero-strain voxels have infinite proxy
-Theorem 5(2): coaxial variant with I_min^par and moment form	232	MegathrustSlipGauge.thm5_2_coaxial	PROVED	
-Theorem 5(2): kappa = 0 gives ||eps_v||_F = alpha_v1 (I_min^par = I_min)	232	MegathrustSlipGauge.thm5_2_kappa_zero	PROVED	
-Theorem 5(2): joint SOCP infima, I_par <= I_min, equality at kappa=0, ceilings off an event of probability <= exp(-t^2/2)	228-234	MegathrustSlipGauge.thm5_2_joint	PROVED	abstract admissible set; cap encoding, convexity and attainment of the general program not asserted
-Section 6: excess 3.31, 4.08, 1.55, 0.86 give p <= 4.2e-3, 2.5e-4, 0.31, 0.70; 1 - e^-4.5 ~ 98.89%	230,263,277	MegathrustSlipGauge.thm5_tail_values	PROVED	exponential inequalities at the displayed values; not certificates of the data
-Sections 2.3, 4.2, 5.2, 6.2-6.4, 7, Tables 1-6: numerical quadrature, solver optima, Monte Carlo counts and audits	59-85,129-179,196-211,236-320		NOT COUNTED	run outputs of numerical computations, not mathematical claims
+paper_claim	paper_section	lean_declaration	scope_class	scope_notes	comparator
+Theorem 1 (1), symmetry, positive definiteness and elastic energy	Section 2.2	MegathrustSlipGauge.thm1_1	PROVED	For linearly independent slip functions, every elasticity tensor of the paper, also one that depends on the point, and every open set that contains the fault and has a connected cut domain. Displacements of finite energy with the jumps of the slip functions are given. Their existence is not proved in Lean.	yes
+Theorem 1, setting, independence of K from the choice of the displacements	Section 2.1	MegathrustSlipGauge.thm1_1_unique	PROVED	For every open set and every elasticity tensor of the paper. Two equilibrium displacements with the same jump have the same strain almost everywhere. That the displacements themselves agree is not stated.	yes
+Theorem 1 (2), softening by the free surface	Section 2.2	MegathrustSlipGauge.thm1_2	PROVED	For linearly independent slip functions that are nonnegative on the fault, a connected complement of the closure of the fault, and constant isotropic moduli with mu > 0 and 3 lambda + 2 mu > 0. The equilibrium displacements of the whole space and of the half-space are given. Their existence is not proved in Lean.	yes
+Theorem 1 (3), M-matrix	Section 2.2	MegathrustSlipGauge.thm1_3_mmatrix	PROVED	For every positive definite K and positive A for which S = A^-1 K is a Z-matrix. M-matrix means Z-matrix with a nonnegative inverse, condition N38 of Berman and Plemmons.	yes
+Theorem 1 (3), positivity on irreducible blocks	Section 2.2	MegathrustSlipGauge.thm1_3_inv_pos	PROVED	Under the conditions of the row above, for every pair of nodes that is joined by a path in the interaction graph.	yes
+Theorem 1 (3), stress shadow of a frictionless zone	Section 2.2	MegathrustSlipGauge.thm1_3_shadow	PROVED	Under the conditions of the M-matrix row and for s_B >= 0.	yes
+Theorem 1 (4), negative stressing rate under a cap	Section 2.2	MegathrustSlipGauge.thm1_4	PROVED	Under the conditions of the M-matrix row, if the shadow exceeds the cap at some node of the zone. The condition s_B >= 0 is not needed.	yes
+Theorem 2 (1), convexity and compactness of F_rho	Section 3	MegathrustSlipGauge.thm2_1_convex_compact	PROVED	For a positive definite covariance.	yes
+Theorem 2 (1), attained minimum and maximum	Section 3	MegathrustSlipGauge.thm2_1_attained	PROVED	For a positive definite covariance, if F_rho is not empty.	yes
+Theorem 2 (1), zero duality gap	Section 3	MegathrustSlipGauge.thm2_1_zero_gap	PROVED	Under Slater's condition, for a positive definite covariance, V_pl > 0, rho > 0 and at least one patch. Only the bound on the misfit has to hold strictly.	yes
+Theorem 2 (2), dual witness for every valid lower bound	Section 3	MegathrustSlipGauge.thm2_2_every_bound	PROVED	Under the conditions of the row above.	yes
+Theorem 2 (2), proof, lower bound from a dual witness	Section 3	MegathrustSlipGauge.thm2_2_weak	PROVED	For a positive definite covariance.	yes
+Theorem 2 (2), exclusion of zero average shallow stressing	Section 3	MegathrustSlipGauge.thm2_2_excludes_zero	PROVED	For a positive definite covariance and a dual witness with a positive dual value for the objective c = S^T a, where a^T S s is the average stressing.	yes
+Theorem 3, setting, closed and convex null set	Section 4.1	MegathrustSlipGauge.thm3_anull_closed_convex	PROVED		yes
+Theorem 3, setting, attained distance to the null set	Section 4.1	MegathrustSlipGauge.thm3_attained	PROVED	For a relocking cap that is not negative and an invertible whitening matrix L.	yes
+Theorem 3 (1), relocking shift for one geometry	Section 4.1	MegathrustSlipGauge.thm3_1	PROVED	If the dip-slip cone lies in the afterslip cone, for V_pl > 0, Delta t > 0 and an invertible L. The minimum on the right-hand side is attained.	yes
+Theorem 3 (2), lower bound from a dual witness	Section 4.1	MegathrustSlipGauge.thm3_2_weak	PROVED	For a relocking cap that is not negative and an invertible L.	yes
+Theorem 3 (2), exact dual witness	Section 4.1	MegathrustSlipGauge.thm3_2_strong	PROVED	For a relocking cap that is not negative and an invertible L.	yes
+Theorem 3 (3), Gaussian tail for general null sets	Section 4.1	MegathrustSlipGauge.thm3_3_general	PROVED	For t > 0, an invertible L and every null set that contains the true value and is closed under frame offsets. It need not be closed or convex.	yes
+Theorem 3 (3), Gaussian tail for the null set of the paper	Section 4.1	MegathrustSlipGauge.thm3_3	PROVED	If the true value lies in the null set, for t > 0 and an invertible L.	yes
+Theorem 4, setting, minimizer of chi^2	Section 5.1	MegathrustSlipGauge.thm4_minimizer	PROVED	For V_pl >= 0 and a positive definite covariance.	yes
+Theorem 4, profile region and bound on the predictions	Section 5.1	MegathrustSlipGauge.thm4	PROVED	For Delta chi^2 > 0, a positive definite covariance and a minimizer of chi^2. The predictions are compared in the norm of Sigma^(-1/2).	yes
+Theorem 5 (1), the test with viscous strain in the misalignment cone	Section 6.1	MegathrustSlipGauge.thm5_1	PROVED	If the true value lies in the enlarged null set, for kappa >= 0, t > 0, an invertible L and every set of active voxels. The mantle wedge is one of them.	yes
+Theorem 5 (2), convexity of the joint program	Section 6.1	MegathrustSlipGauge.thm5_2_convex	PROVED	For positive voxel volumes, an invertible L and every opening of the cone, also for kappa = 0. Both functions, the potency and the coaxial potency.	yes
+Theorem 5 (2), attained minima	Section 6.1	MegathrustSlipGauge.thm5_2_attained	PROVED	If the feasible set is not empty, for kappa >= 0, positive voxel volumes and an invertible L.	yes
+Theorem 5 (2), ceiling of the effective viscosity	Section 6.1	MegathrustSlipGauge.thm5_2	PROVED	If the true parameters satisfy the caps and lie in the cone, for kappa >= 0, t > 0, Delta t > 0, an invertible L, the orthogonal projector P onto the complement of the column space of L^-1 R, positive voxel volumes and a coseismic stress that is positive on every active voxel. The observations are the prediction of the true parameters plus a frame offset and L times a standard Gaussian vector. The ceiling holds if the minimum is positive. With both minima, the relation between them and the equality for kappa = 0. The feasible set is not empty on the event.	yes
+Theorem 5 (2), ceiling in terms of the seismic moment	Section 6.1	MegathrustSlipGauge.thm5_2_moment	PROVED	On every set of parameters on which the coaxial potency has a positive minimum, for a positive shear modulus.	yes
+Theorem 5 (2), comparison with Maxwell viscosity	Section 6.1	MegathrustSlipGauge.thm5_2_maxwell	PROVED	For one voxel with positive shear modulus, viscosity and coseismic stress at fixed total strain, without viscous strain at the start. The amplification by stress transfer in three dimensions is a numerical result of Section 6.3 and is not formalized.	yes
+Theorem 1 (1), setting, an example	Section 2.1	MegathrustSlipGauge.thm1_1_example	PROVED	A flat fault, a slip function and a displacement of finite energy for which all hypotheses of Theorem 1 (1) hold, in the whole space and in the half-space. The displacement need not be in equilibrium.	no
+Theorem 1 (3), proof, real and positive eigenvalues of S	Section 2.2	MegathrustSlipGauge.thm1_3_eigenvalues	PROVED	For S = A^-1 K with K positive definite and A positive.	no
+Theorem 1 (3), proof, signs of the blocks	Section 2.2	MegathrustSlipGauge.thm1_3_blocks	PROVED	Under the conditions of the M-matrix row.	no
+Theorem 1 (4), proof, the example with two nodes in the zone	Section 2.2	MegathrustSlipGauge.thm1_4_example	PROVED	Without the list of the three principal minors.	no
+Theorem 3, setting, existence of the projector	Section 4.1	MegathrustSlipGauge.isPerpProj_exists	PROVED		no
+Theorem 4, proof, lower bound for chi^2 around the minimizer	Section 5.1	MegathrustSlipGauge.thm4_expansion	PROVED	For a positive definite covariance and a minimizer of chi^2.	no
+Sections 4.1 and 4.2, printed tail values	Sections 4.1 and 4.2	MegathrustSlipGauge.thm3_tail_values	PROVED	Inequalities between numbers for the excesses 3.0, 4.0, 5.0, 2.59, 4.51 and 11.08. They do not certify the data.	no
+Section 6, printed tail values	Sections 6.2 to 6.4	MegathrustSlipGauge.thm5_tail_values	PROVED	Inequalities between numbers for the excesses 3.31, 4.08, 1.55 and 0.86, and that 1 - exp(-4.5) rounds to 98.89 percent. They do not certify the data.	no
+Existence of the equilibrium displacements for slip functions in H^{1/2}_{00}	Section 2.1		NOT-FORMALIZED	The displacements are given in Theorem 1.	no
+The second formula for K, with the traction on the fault	Section 2.1		NOT-FORMALIZED	Not part of Theorem 1.	no
+Quadrature, solver optima, Monte Carlo counts, audits and Tables 1 to 6	Sections 2.3, 4.2, 5.2, 6.2 to 6.4 and 7		NOT-FORMALIZED	Results of computations.	no

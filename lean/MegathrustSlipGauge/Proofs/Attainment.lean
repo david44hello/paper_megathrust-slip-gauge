@@ -133,4 +133,50 @@ theorem thm3_attained_proof [Fintype ι] [Fintype κ] [DecidableEq κ] [Fintype 
   obtain ⟨y,hy,he,_⟩ := closest_model _ hc hv ⟨0,null_zero _ _ _ hcap⟩ L hL uobs
   exact ⟨y,hy,he⟩
 
+/-- Theorem 3 (1): with one geometry the relocking is absorbed by the afterslip cone, and the distance
+to the null set is the minimum of the projected misfit to the shifted observations. -/
+theorem thm3_1_proof [Fintype ι] [Fintype κ] [DecidableEq κ] [Fintype ν] [Fintype α]
+    (Gaft : Matrix κ α ℝ) (Gdip : Matrix κ ι ℝ) (R : Matrix κ ν ℝ) (L : Matrix κ κ ℝ)
+    (hL : IsUnit L.det) (P : Matrix κ κ ℝ) (hP : IsPerpProj P (L⁻¹ * R)) (Vpl dt : ℝ)
+    (hV : 0 < Vpl) (hdt : 0 < dt)
+    (hcone : ∀ y : ι → ℝ, 0 ≤ y → ∃ x : α → ℝ, 0 ≤ x ∧ Gdip *ᵥ y = Gaft *ᵥ x) (uobs : κ → ℝ) :
+    IsLeast ((fun x' => eNorm (P *ᵥ (L⁻¹ *ᵥ (uobs + Gdip *ᵥ (fun _ => Vpl * dt) - Gaft *ᵥ x')))) ''
+        {x' | 0 ≤ x'})
+      (farkasDist L (anull (fun _ : Unit => Gaft) (fun _ : Unit => Gdip) R (Vpl * dt)) uobs) := by
+  let c := fun _ : ι => Vpl * dt
+  let D := fun x => L⁻¹ *ᵥ (uobs + Gdip *ᵥ c - Gaft *ᵥ x)
+  let N := anull (fun _ : Unit => Gaft) (fun _ : Unit => Gdip) R (Vpl * dt)
+  have hlow : ∀ x : α → ℝ, 0 ≤ x → farkasDist L N uobs ≤ eNorm (P *ᵥ D x) := by
+    intro x hx
+    have hp : P *ᵥ (D x - P *ᵥ D x) = 0 := by
+      rw [mulVec_sub, mulVec_mulVec (D x) P P, hP.2.1, sub_self]
+    obtain ⟨θ, hθ⟩ := (hP.2.2 _).mp hp
+    have hm : Gaft *ᵥ x - Gdip *ᵥ c + R *ᵥ θ ∈ N :=
+      ⟨fun _ => x, fun _ => c, θ, fun _ => hx, fun _ _ => (mul_pos hV hdt).le,
+        by simp [c], by simp⟩
+    refine (csInf_le ?_ (Set.mem_image_of_mem _ hm)).trans ?_
+    · refine ⟨0, ?_⟩; rintro _ ⟨_, _, rfl⟩; exact Real.sqrt_nonneg _
+    · have he : uobs - (Gaft *ᵥ x - Gdip *ᵥ c + R *ᵥ θ) =
+          uobs + Gdip *ᵥ c - Gaft *ᵥ x - R *ᵥ θ := by abel
+      rw [he, mulVec_sub, mulVec_mulVec θ L⁻¹ R, ← hθ]
+      change eNorm (D x - (D x - P *ᵥ D x)) ≤ eNorm (P *ᵥ D x)
+      rw [sub_sub_cancel]
+  refine ⟨?_, by rintro _ ⟨x, hx, rfl⟩; exact hlow x hx⟩
+  obtain ⟨_, ⟨x, r, θ, hx, hr, hc, rfl⟩, hu⟩ := thm3_attained_proof (fun _ : Unit => Gaft)
+    (fun _ : Unit => Gdip) R L hL (Vpl * dt) (mul_pos hV hdt).le uobs
+  have hr' : 0 ≤ c - r () := sub_nonneg.mpr fun i => by simpa [c] using hc i
+  obtain ⟨z, hz, he⟩ := hcone _ hr'
+  have hx' : 0 ≤ x () + z := add_nonneg (hx ()) hz
+  refine ⟨x () + z, hx', le_antisymm ?_ (hlow _ hx')⟩
+  rw [hu]
+  simp only [Fintype.sum_unique]
+  have heq : uobs + Gdip *ᵥ c - Gaft *ᵥ (x () + z) =
+      uobs - (Gaft *ᵥ x () - Gdip *ᵥ r () + R *ᵥ θ) + R *ᵥ θ := by
+    rw [mulVec_add, ← he, mulVec_sub]
+    abel
+  have hz' := (hP.2.2 ((L⁻¹ * R) *ᵥ θ)).mpr ⟨θ, rfl⟩
+  change eNorm (P *ᵥ (L⁻¹ *ᵥ (uobs + Gdip *ᵥ c - Gaft *ᵥ (x () + z)))) ≤ _
+  rw [heq, mulVec_add, mulVec_mulVec θ L⁻¹ R, mulVec_add, hz', add_zero]
+  exact proj_contract hP _
+
 end MegathrustSlipGauge

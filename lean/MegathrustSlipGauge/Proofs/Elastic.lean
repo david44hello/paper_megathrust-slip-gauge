@@ -19,29 +19,6 @@ open Matrix MeasureTheory ProbabilityTheory Finset
 open scoped Pointwise RealInnerProductSpace
 variable {ι κ ν α υ : Type*}
 
-theorem thm1_1_proof [Fintype ι] [DecidableEq ι] {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (U : (ι → ℝ) →ₗ[ℝ] E) :
-    (gram U).IsHermitian ∧ (∀ s : ι → ℝ, (1 / 2 : ℝ) * (s ⬝ᵥ (gram U *ᵥ s)) = (1 / 2 : ℝ) * ‖U s‖ ^ 2)
-      ∧ ((∀ s, U s = 0 → s = 0) → (gram U).PosDef) := by
-  have hherm : (gram U).IsHermitian := by
-    ext i j
-    simp [gram, real_inner_comm]
-  have hx (s : ι → ℝ) : s ⬝ᵥ (gram U *ᵥ s) = ‖U s‖ ^ 2 := by
-    have hs : U s = ∑ i, s i • U (Pi.single i 1) := by
-      have he : (∑ i, s i • (Pi.single i 1 : ι → ℝ)) = s := by
-        ext j
-        simp [Finset.sum_apply, Pi.single_apply]
-      simpa [map_sum] using congrArg U he.symm
-    rw [← real_inner_self_eq_norm_sq, hs]
-    simp only [gram, mulVec, dotProduct, sum_inner, inner_sum, real_inner_smul_left,
-      real_inner_smul_right, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [real_inner_comm, mul_comm _ (s j)]
-  refine ⟨hherm, fun s => by rw [hx], fun hk => ?_⟩
-  refine PosDef.of_dotProduct_mulVec_pos hherm fun s hs => ?_
-  have hne : U s ≠ 0 := fun h => hs (hk _ h)
-  simpa only [star_trivial, hx] using pow_pos (norm_pos_iff.mpr hne) 2
-
 theorem thm1_2_proof [Fintype ι] [DecidableEq ι] (KHS KWS : Matrix ι ι ℝ) (hHS : KHS.IsHermitian)
     (hWS : KWS.IsHermitian) (eUp eLow : (ι → ℝ) → ℝ) (hMin : ∀ s, s ⬝ᵥ (KHS *ᵥ s) ≤ eUp s)
     (hSplit : ∀ s, s ⬝ᵥ (KWS *ᵥ s) = eUp s + eLow s) (hUC : ∀ s, s ≠ 0 → 0 < eLow s)

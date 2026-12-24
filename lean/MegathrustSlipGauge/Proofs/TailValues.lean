@@ -34,8 +34,9 @@ private theorem exp_upper (n : ℕ) (r : ℝ) {x : ℝ} (hr : 0 ≤ r)
 theorem thm3_tail_values_proof :
     Real.exp (-(3 : ℝ) ^ 2 / 2) ≤ 1.2e-2 ∧ Real.exp (-(4 : ℝ) ^ 2 / 2) ≤ 3.4e-4 ∧
       Real.exp (-(5 : ℝ) ^ 2 / 2) ≤ 3.8e-6 ∧ Real.exp (-(2.59 : ℝ) ^ 2 / 2) ≤ 3.5e-2 ∧
+      Real.exp (-(4.51 : ℝ) ^ 2 / 2) ≤ 3.9e-5 ∧
       Real.exp (-(11.08 : ℝ) ^ 2 / 2) ≤ Real.exp (-61.3) ∧ Real.exp (-61.3) < 1e-26 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply (exp_upper 4 0.5 (by norm_num) (by norm_num)).trans
     norm_num
   · apply (exp_upper 8 0 (by norm_num) (by norm_num)).trans
@@ -43,6 +44,8 @@ theorem thm3_tail_values_proof :
   · apply (exp_upper 12 0.5 (by norm_num) (by norm_num)).trans
     norm_num
   · apply (exp_upper 3 0.35405 (by norm_num) (by norm_num)).trans
+    norm_num
+  · apply (exp_upper 10 0.17005 (by norm_num) (by norm_num)).trans
     norm_num
   · exact Real.exp_le_exp.mpr (by norm_num)
   · apply lt_of_le_of_lt (exp_upper 60 0 (by norm_num) (by norm_num))

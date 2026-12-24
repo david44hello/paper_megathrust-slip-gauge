@@ -1,51 +1,45 @@
 # Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults
 
 **Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
-**Release:** `v2` (December 20, 2026; wording update, mathematics and Lean source unchanged from `v1`)  
-**Zenodo DOI:** [`v2`: 10.5281/zenodo.25454814](https://doi.org/10.5281/zenodo.25454814) · [`v1`: 10.5281/zenodo.25327996](https://doi.org/10.5281/zenodo.25327996) · [Latest version: 10.5281/zenodo.25327995](https://doi.org/10.5281/zenodo.25327995)
+**Version:** `v3` (2026-12-24)  
+**Permanent record:** https://mathpreprints.org/RWEGH.WJEJG  
+**Preprint (Zenodo, v3):** https://doi.org/10.5281/zenodo.25548863  
+**All versions (Zenodo):** https://doi.org/10.5281/zenodo.25327995  
+**Hexagon Math:** https://hexagonmath.org/2612.05141
 
-This repository contains the frozen manuscript ([`paper/megathrust_slip_gauge_v2.pdf`](paper/megathrust_slip_gauge_v2.pdf), `v2`), public LaTeX source ([`paper/megathrust_slip_gauge_v2.tex`](paper/megathrust_slip_gauge_v2.tex)), and Lean 4 formalization companion (`lean/` and `comparator/`, unchanged from `v1`) for *Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults*.
+## Abstract
 
-## Summary
+Estimates of how strongly a subduction megathrust is locked near the trench, and of how the mantle relaxes after a great earthquake, usually rest on smoothing regularizers and assumed viscosity laws, so it is unclear what surface geodesy alone can certify. We give regularization-free answers based on convex duality. First, for finite-energy slip bases on a buried open fault (continuous piecewise-bilinear functions that vanish on the fault edge), we prove that the Galerkin stiffness matrix is symmetric positive definite and that, for homogeneous isotropic moduli, the traction-free surface strictly softens it in the Loewner order (K_HS ≺ K_WS). Second, we replace smoothing by the stress-shadow polytope {0 ≤ s ≤ V_pl·1, S_HS·s ≥ 0}, prove zero duality gap and dual lower-bound certificates for the resulting second-order cone programs, and prove a dimension-free prediction-space bound for Δχ² profile regions. Third, we give a test of afterslip against the data that is immune to unknown plate relocking and to a six-parameter reference-frame difference, with the Borell–TIS tail bound P(Z ≥ √D_eff + t) ≤ exp(−t²/2), and extend it to viscous strain confined to cones around the coseismic stress, which yields a conditional upper bound on an effective mantle viscosity. On 2011–2020 Tohoku-oki data (209 onshore GNSS stations of GEONET and 6 seafloor GPS-acoustic sites, GNSS-A), onshore data alone stay below a Borell–TIS excess of 5 for correlated noise lengths of 25–100 km (+2.59 to +4.51), while the six seafloor sites raise it to +16.01 to +20.04, and to +11.08 on the most conservative combined cone. Relaxation confined to the continental mantle wedge is rejected at Borell–TIS tail level p ≤ 4.2×10⁻³ when viscous strain is aligned with the coseismic stress, but not at misalignment κ = 0.25. In synthetic benchmarks and in forecasts anchored to Cascadia and Nankai data, seafloor GNSS-A narrows the bounds on shallow locking and stressing by 55.8–85.8%.
 
-Estimates of shallow subduction megathrust locking and postseismic mantle relaxation typically rely on smoothing regularizers and assumed viscosity laws. Using convex duality and conforming finite-energy slip bases on a buried open fault, the Galerkin stiffness matrix is proved symmetric positive definite and strictly softened in the Loewner order by a traction-free half-space (`K_HS ≺ K_WS` for homogeneous isotropic moduli). Replacing smoothing by the stress-shadow polytope `{0 ≤ s ≤ V_pl 1, S_HS s ≥ 0}` yields zero duality gap, dual lower-bound certificates for second-order cone programs, and a dimension-free prediction-space bound for `Δχ²` profile regions. A relocking- and six-parameter reference-frame-immune afterslip test with a Borell–TIS Gaussian tail bound extends to viscoelastic strain cones around the coseismic stress, giving conditional upper bounds on effective mantle viscosity. On 2011–2020 Tohoku-oki data (`209` onshore GEONET GNSS stations and `6` seafloor GNSS-A sites), onshore data alone stay below a Borell–TIS excess of `5` (`+2.59` to `+4.51` across `25–100` km correlation lengths), while the six seafloor sites raise the excess to `+16.01` to `+20.04` (`+11.08` on the most conservative combined cone); in synthetic benchmarks and Cascadia/Nankai forecasts, seafloor GNSS-A narrows shallow locking and stressing bounds by `55.8–85.8%`.
+## Lean 4 Verification
 
-## Repository Contents
+Lean 4 source: https://github.com/david44hello/paper_megathrust-slip-gauge/tree/main/lean (all parts of Theorems 1 to 5, stated as 28 theorems and checked with lake comparator using nanoda 0.4.32). They are proved under their stated hypotheses using only Lean's three standard axioms, and no result from the literature is assumed. In Theorem 1(1)–(2) the equilibrium displacements for the slip functions are given. Lean proves that the strain and the stiffness matrix do not depend on their choice, but not that the displacements exist. In Theorem 1(2) the slip functions are nonnegative, as in Section 2.1. The jump across the fault is defined by Green's formula. That it is the difference of the two traces, and the second formula for K_Omega, with the traction, are not formalized. In Theorem 5 the viscous strain of a voxel is given by its five coordinates in the orthonormal basis of the text, and the comparison with Maxwell viscosity is for one voxel at fixed total strain. The effect of stress transfer in three dimensions, the data analyses, the solver runs, and the tables are not formalized. The file lean/CLAIM_MAP.tsv lists every compared theorem with its conditions.
 
-| Path | Description |
-| --- | --- |
-| `paper/megathrust_slip_gauge_v2.pdf` | Frozen `v2` manuscript PDF (20 pages; MD5 `c8f997bb794a304cf3db9e7b8caf02fd`) |
-| `paper/megathrust_slip_gauge_v2.tex` | Public LaTeX source for `v2` (MD5 `028e450ced95b8d4df0aa710c2048834`) |
-| `lean/` | Pure-Mathlib Lean 4 (`v4.35.0`) formalization (`35` mapped declarations across `16` `.lean` files, `0` custom axioms, `0` cited axioms; byte-identical to `v1`) |
-| `comparator/` | Sandboxed `lake comparator` challenge file (`Challenge.lean`), configuration (`comparator.json`), and verification guide (`nanoda 0.4.32`; byte-identical to `v1`) |
-| `SHA256SUMS` | SHA-256 checksums for the manuscript, source, repository metadata, and frozen statement digest |
+Theorem numbers as in version 3 of the paper.
 
-## Lean 4 Verification Scope
+Blog and proof news: https://mathpreprints.org/u/davegoel/lean/repo/paper_megathrust-slip-gauge/
 
-The main results are verified in Lean 4 given the stated hypotheses described next, checked with `lake comparator` using `nanoda 0.4.32` (zero custom axioms; `35` mapped declarations across `16` `.lean` files: `32` unconditional and `3` conditional on explicit continuum-elasticity hypotheses). Specifically, the formalization covers the analytic continuation step and parts `(3)–(4)` of Theorem 1, Theorems 2–4, and the Gaussian tail and viscosity bounds for the potency infima in Theorem 5 unconditionally, and the matrix conclusions of Theorem 1(1)–(2) given explicit continuum-elasticity hypotheses. The two-node illustration in the proof of Theorem 1(4), one Section 4.2 tail value, and the empirical GNSS/GNSS-A data analyses and synthetic forecasts of Tables 1–6 remain outside the formalization. See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.tsv), and [`comparator/README.md`](comparator/README.md) for verification instructions and theorem-by-theorem mappings.
+## Contents
 
-## How to Verify
+- `paper/megathrust_slip_gauge_v3.pdf`: the paper (v3, 21 pages).
+- `paper/megathrust_slip_gauge_v3.tex`: its LaTeX source.
+- `lean/`: the Lean 4 formalization.
+- The companion verification archive stays with version 2 on Zenodo: https://doi.org/10.5281/zenodo.25454814 .
+- `SHA256SUMS`: checksums of the files.
 
-From the repository root:
-
-```bash
-sha256sum -c lean/FROZEN_STATEMENTS_SHA256SUMS
-(cd lean && bash scripts/check.sh)
-```
-
-For the sandboxed comparator check, see [`comparator/README.md`](comparator/README.md).
+Earlier versions remain available at their tags.
 
 ## License
 
-- Manuscript (`paper/`): Copyright (C) Dave Goel 2026–now. All rights reserved.
-- Lean 4 formalization companion, comparator configuration, and repository documentation (`lean/`, `comparator/`, and root documentation): Copyright (C) Dave Goel 2026–now. Licensed under the Apache License, Version 2.0; see [`LICENSE`](LICENSE) and [`LICENSE-APACHE`](LICENSE-APACHE).
+- The paper (`paper/`): Copyright (C) Dave Goel 2026–now. All rights reserved.
+- The Lean 4 files and the documentation of this repository: Copyright (C) Dave Goel 2026–now. Apache License, Version 2.0.
 
 <!-- TIMESTAMP_PROOFS_START -->
 ## Cryptographic Timestamp Proofs
 
 Independent RFC 3161 and OpenTimestamps (Bitcoin blockchain) cryptographic timestamp proofs for each public release:
 
-- **`v2`** — [`timestamps/v2/TIMESTAMP_PROOF.md`](timestamps/v2/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v2/SHA256SUMS.txt`](timestamps/v2/SHA256SUMS.txt) (34 files: PDF, source archive, lean/, comparator/) | RFC 3161 (DigiCert): `2026-12-20 15:20:47 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #980949** (`2026-12-20 16:01:03 UTC`)
+- **`v2`** — [`timestamps/v2/TIMESTAMP_PROOF.md`](https://github.com/david44hello/paper_megathrust-slip-gauge/blob/main/timestamps/v2/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v2/SHA256SUMS.txt`](https://github.com/david44hello/paper_megathrust-slip-gauge/blob/main/timestamps/v2/SHA256SUMS.txt) (34 files: PDF, source archive, lean/, comparator/) | RFC 3161 (DigiCert): `2026-12-20 15:20:47 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #980949** (`2026-12-20 16:01:03 UTC`)
 
 Each proof certifies its own signed `timestamps/<version>/SHA256SUMS.txt` manifest (distinct from any repository root `SHA256SUMS` file), listing the exact files covered by that release timestamp.
 

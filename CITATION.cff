@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "If you use the Lean 4 companion in this repository, please cite the accompanying manuscript below."
-title: "Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults (Lean 4 Companion)"
+title: "Seafloor GPS Catches What Land GPS Misses on Giant Earthquake Faults"
 type: software
 authors:
   - family-names: "Goel"
     given-names: "Dave"
     orcid: "https://orcid.org/0009-0008-7568-1943"
-version: "2"
-date-released: "2026-12-20"
+version: "v3"
+date-released: 2026-12-24
 repository-code: "https://github.com/david44hello/paper_megathrust-slip-gauge"
 license: "Apache-2.0"
 preferred-citation:
